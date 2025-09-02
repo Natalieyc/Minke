@@ -51,7 +51,11 @@ metadata.in<- read_csv(r"(R:\Science\CetaceanOPPNoise\CetaceanOPPNoise_2\PAM_met
 metadata <- metadata.in %>% 
   mutate(Deployment = str_replace_all(Deployment,"-","_")) %>% 
   transmute(Deployment, Latitude, Longitude, start = as_date(`In-water_start`)+1, 
-            end = as_date(`In-water_end`)-1)
+            end = as_date(`In-water_end`)-1)%>%
+mutate(
+  recording_days = as.integer(as.Date(end) - as.Date(start) + 1))%>%
+  separate(Deployment, into = c("Dep_Code", "Year", "Month"), sep = "_", remove = FALSE, convert = FALSE)
+
 
 metadata$Latitude <- as.numeric(metadata$Latitude)
 metadata$Longitude <- as.numeric(metadata$Longitude)
@@ -67,12 +71,7 @@ write_csv(all_data, "Output/all_data.csv")
 
 #filter for definite annotations only----
 minke_presence <- all_data%>%
-  filter(presence == "D")
-
-              ##VIEW DUPLICATES IF NEEDED
-              # minke_presence %>%
-              #   group_by(detecdate, deployment) %>%
-              #   filter(n() > 1)
+  filter(presence %in% c("D", "Definite"))
 
 #remove duplicates viewed above (keeps first instance of any duplicated days/sites)
 minke_presence <- minke_presence%>%
@@ -81,7 +80,7 @@ minke_presence <- minke_presence%>%
 #count number of recording days
 minke_presence <- minke_presence%>%
   mutate(
-    recording_days = as.integer(as.Date(end) - as.Date(start) + 1)
-  )
+    recording_days = as.integer(as.Date(end) - as.Date(start) + 1))%>%
+  separate(deployment, into = c("Dep_Code", "Year", "Month"), sep = "_", remove = FALSE, convert = FALSE)
 
 write_csv(minke_presence, "Output/minke_presence.csv")
