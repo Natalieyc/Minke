@@ -65,14 +65,11 @@ metadata.in<- read_csv("Input/metadata/deployment_summary.csv")
 #calculate number of recording days per deployment
 metadata <- metadata.in %>% 
   mutate(Deployment = str_replace_all(Deployment,"-","_")) %>% 
-  transmute(Deployment, Latitude, Longitude, start = as_date(`In-water_start`)+1, 
+  transmute(Deployment, start = as_date(`In-water_start`)+1, 
             end = as_date(`In-water_end`)-1)%>%
 mutate(
   recording_days = as.integer(as.Date(end) - as.Date(start) + 1))%>%
   separate(Deployment, into = c("Dep_Code", "Year", "Month"), sep = "_", remove = FALSE, convert = FALSE)
-
-metadata$Latitude <- as.numeric(metadata$Latitude)
-metadata$Longitude <- as.numeric(metadata$Longitude)
 
 #read in missing dates
 missing_dates <- read_csv("Input/metadata/missing_dates.csv", show_col_types = FALSE)
@@ -112,5 +109,13 @@ metadata <- metadata%>%
 
 metadata <- metadata%>%
   filter(minke_complete == "Y")
+
+#read in station metadata
+#read in station metadata
+stations <- read.csv("Input/metadata/mooring_stations.csv")
+
+#combine station metadata with station presence to get general station coordinates
+metadata <- metadata%>%
+  left_join(stations, by = c("Dep_Code" = "Station"))
 
 write_rds(metadata, "Output/minke_metadata.rds")

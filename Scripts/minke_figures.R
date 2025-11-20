@@ -34,7 +34,7 @@ Map1 <- ggplot() +
   
   #presence
   new_scale_fill()+
-  geom_point(data = daily_presence, aes(x = Longitude, y = Latitude, size = percent_days, fill = percent_days == 0), 
+  geom_point(data = daily_presence, aes(x = Lon, y = Lat, size = percent_days, fill = percent_days == 0), 
              colour = "black", shape = 21, stroke = 0.5)+
   
   scale_fill_manual(values = c("TRUE" = "white", "FALSE" = "#62924d"),

@@ -8,6 +8,7 @@ p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr, sf)
 #load data
 minke_presence <- readRDS("Output/minke_presence.rds")
 minke_metadata <- readRDS("Output/minke_metadata.rds")
+stations
 
 #Calculate deployment presence----
 #take all analyzed deployments and total number of days with minke presence
