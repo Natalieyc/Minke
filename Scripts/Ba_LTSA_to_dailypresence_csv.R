@@ -5,14 +5,14 @@ p_load(tidyverse, lubridate,readxl)
 
 # CHANGE THESE ----
 
-deployment_code <- "GMB_2022_10" # input deployment code
+deployment_code <- "ESI_2022_07" # input deployment code
 
 #Specify if Minke log exists
 include.minke <- TRUE
 
 # RUN THESE ----
 
-folder_path <-  paste0(r"(R:\Science\CetaceanOPPNoise\CetaceanOPPNoise_5\BaleenWhale_AcousticAnalysis\Deployments\)",deployment_code,
+folder_path <-  paste0(r"(R:\Science\CetaceanOPPNoise\CetaceanOPPNoise_5\BaleenWhale_AcousticAnalysis\Deployments\MAR\)",deployment_code,
                        r"(\Results\)")
 
 ## Bring in metadata ----

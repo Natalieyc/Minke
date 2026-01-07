@@ -2,8 +2,10 @@
 .Rhistory
 .RData
 .Ruserdata
-Shapes/**
-Figures/**
-Input/**
-Output/**
+shapes/**
+figures/**
+data/**
+metadata/**
+dailypresence/**
+processed/**
 Map**

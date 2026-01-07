@@ -1,121 +1,141 @@
-#Clean Minke Whale Data
-#N. Colbourne Oct. 2025
-#read in and combine all daily presence csvs for minke results only
+#----------------------------------------
+
+# Script Name: combine_dailypresence.R
+
+# Purpose: Clean and compile minke whale daily presence results for minke whale occurrence paper
+
+# Author: N. Colbourne (based on script by J. Stanistreet)
+
+# Date created: 2025-10
+
+#----------------------------------------
 
 # load packages
 library(pacman)
-p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr)
+p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr, readxl)
 
-main_folder <-  r"(C:\Users\ColbourneNA\Documents\GitHub\Minke\Input\dailypresence)"
+# path to input data
+input_folder_baleen <- here('data', 'dailypresence')
 
-#make list of csvs----
-csv_files <- list.files(
-  path = main_folder, 
-  pattern = "_dailypresence\\.csv$",
-  full.names = TRUE
+# create list of presence table files and extract deployment names
+data_list_baleen = list.files(path = input_folder_baleen, pattern = "*.csv", full.names=T) 
+depl_list_baleen = list.files(path = input_folder_baleen, pattern = "*.csv", full.names=F)
+names(data_list_baleen)<-str_extract(depl_list_baleen, "^(?:[^_]+_){2}([^_]+)")
+
+# read in all presence tables and make detecdate format match for all presence tables
+baleen_data <- data_list_baleen %>% 
+  map_df(
+    ~ read_csv(.x) %>%
+      mutate(detecdate = as.Date(detecdate)),
+    .id = "deployment"
   )
 
-#function to pull csv filenames for each detection, filter for Ba, pull deployment codes
-read_and_filter_csv <- function(file_path) {
-  # Extract filename
-  filename <- basename(file_path)
-  #Extract deployment code: everything before "_YYYY_MM_dailypresence"
-  deployment_code <- str_extract(filename, "^[^_]+_\\d{4}_\\d{2}")
+# organize data
+minke_daily_presence <- baleen_data  %>%
   
-  # Read and filter
-  df <- read_csv(file_path, show_col_types = FALSE) %>%
-    filter(species == "Ba") %>%
-    mutate(
-      deployment = deployment_code,
-      filename = filename
-      )
+  # format deployment names
+  mutate(deployment = str_replace_all(deployment, "_", "-")) %>%
   
-  return(df)
-}
-
-#combine all daily presence csvs----
-combined_data <- map_dfr(csv_files, read_and_filter_csv)
-
-combined_data <- combined_data %>%
-  select(deployment, detecdate, species, callcat, calltype, presence, filename)
-
-detectdate <- as.POSIXct(combined_data$"detecdate", tz = "UTC", format = "%m/%d/%Y")
-
-combined_data <- combined_data%>%
-  mutate(detectionyear=year(detectdate), detectionmonth = month(detectdate), detectionday = yday(detectdate)) #so we can check seasonality
+  # parse dates, drop callcat and calltype, format presence column
+  transmute(deployment, 
+            rec_date = as_date(detecdate),
+            species = as_factor(species),
+            presence) %>% 
+  filter(species == 'Ba')%>%
+  filter(presence == 'D') %>% 
+  group_by(deployment, rec_date, species) %>% 
+  summarize(presence = 1) %>% 
+  ungroup()
 
 
-#definite presence----
-#filter for definite annotations only
-minke_presence <- combined_data%>%
-  filter(presence %in% c("D", "Definite"))
+#COMPILE EFFORT DATA
 
-#remove duplicates viewed above (keeps first instance of any duplicated days/sites)
-minke_presence <- minke_presence%>%
-  distinct(detecdate, deployment, .keep_all = TRUE)
+#path to input data
+metadata_folder <- here('data','metadata')
 
-write_rds(minke_presence, "Output/minke_presence.rds")
+# load missing data and expand missing dates for each deployment
+missing_data <- read_csv(here(metadata_folder, 'missing_dates.csv')) %>% 
+  group_by(deployment) %>% 
+  mutate(start_missing = as_date(as.character(start_missing), format = '%Y%m%d'),
+         end_missing = as_date(as.character(end_missing), format = '%Y%m%d')) %>% 
+  rowwise() %>% 
+  mutate(rec_date = list(seq(start_missing, 
+                             end_missing, 
+                             by = "1 day"))) %>% 
+  unnest(cols = rec_date) %>% 
+  ungroup() %>% 
+  mutate(rec_effort = 0)
 
+# load metadata and compile full table
+depl_summary <- read_csv(here(metadata_folder,'deployment_summary.csv'))
 
-#add in deployment metadata (i.e. coordinates)
-#bring in metadata----
-metadata.in<- read_csv("Input/metadata/deployment_summary.csv")
+#load tracking sheet to remove deployments not being used in analysis
+trackingsheet <- read_csv("data/metadata/minkeanalysis_trackingsheet.csv", show_col_types = FALSE)%>%
+  select(deployment, minke_complete, analyst, dailypresence.csv, comments)%>%
+      # format deployment names in tracking sheet
+      mutate(deployment = str_replace_all(deployment, "_", "-"))
 
-#will get warning for deployment codes with more than three parts (ie. DEP CODE, YEAR, MONTH, eg. SABV_2019_06_VLA)
-#calculate number of recording days per deployment
-metadata <- metadata.in %>% 
-  mutate(Deployment = str_replace_all(Deployment,"-","_")) %>% 
-  transmute(Deployment, start = as_date(`In-water_start`)+1, 
-            end = as_date(`In-water_end`)-1)%>%
-mutate(
-  recording_days = as.integer(as.Date(end) - as.Date(start) + 1))%>%
-  separate(Deployment, into = c("Dep_Code", "Year", "Month"), sep = "_", remove = FALSE, convert = FALSE)
-
-#read in missing dates
-missing_dates <- read_csv("Input/metadata/missing_dates.csv", show_col_types = FALSE)
-missing_dates$start_missing <- ymd(missing_dates$start_missing)
-missing_dates$end_missing <- ymd(missing_dates$end_missing)
-
-missing_dates <- missing_dates%>%
-  filter(deployment != "GMB-2022-10")%>%
-  mutate(deployment = str_replace_all(deployment,"-","_"))%>%
-  transmute(deployment, start_missing = as_date(`start_missing`), 
-            end_missing = as_date(`end_missing`))%>%
-  mutate(
-    missing_days = as.Date(end_missing) - as.Date(start_missing) + 1)
-
-missing_dates$missing_days <- as.numeric(missing_dates$missing_days)
-
-missing_dates <- missing_dates%>%
-  group_by(deployment)%>%
-  summarise(missing_days = sum(missing_days, na.rm = TRUE))
-
-#combine metadata and missing dates
-metadata <- metadata%>%
-  left_join(missing_dates, by = c("Deployment" = "deployment"))
-
-#calculate total days (recording days - missing days)
-metadata <- metadata%>%
-  mutate(total_rec_days = recording_days - missing_days)%>%
-  mutate(total_rec_days = coalesce(total_rec_days, recording_days))
-
-#tracking sheet----
-trackingsheet <- read_csv("Input/metadata/minkeanalysis_trackingsheet.csv", show_col_types = FALSE)%>%
-  select(deployment, minke_complete, analyst, dailypresence.csv, comments)
-
-#combine tracking sheet data with metadata
-metadata <- metadata%>%
+#combine tracking sheet data with depl_summary
+depl_summary <- depl_summary%>%
   left_join(trackingsheet, by = c("Deployment" = "deployment"))
 
-metadata <- metadata%>%
+#filter for only deployments with completed minke analysis
+depl_summary <- depl_summary%>%
   filter(minke_complete == "Y")
 
-#read in station metadata
-#read in station metadata
-stations <- read.csv("Input/metadata/mooring_stations.csv")
+# create full species table
+all_species <- tibble(species = as_factor(c(levels(minke_daily_presence$species))))%>%
+  filter(species == 'Ba')
 
-#combine station metadata with station presence to get general station coordinates
-metadata <- metadata%>%
-  left_join(stations, by = c("Dep_Code" = "Station"))
+# compile recording effort
+effort <- depl_summary %>% 
+  
+  # remove deployment with no dataset
+  drop_na('In-water_start') %>% 
+  # remove deployment with no dataset
+  drop_na('In-water_end') %>% 
+  
+  # parse dates
+  transmute(deployment = Deployment,
+            depth = Depth_m,
+            firstday = as_date(`In-water_start`)+1,
+            lastday = as_date(`In-water_end`)-1)%>%
+  
+  # add species & groups
+  merge(all_species, all = T) %>%
+  
+  # expand to all recording dates
+  group_by(deployment, species) %>% 
+  rowwise() %>% 
+  mutate(rec_date = list(seq(firstday, lastday, by = '1 day'))) %>% 
+  unnest(cols = rec_date) %>% 
+  ungroup %>%
+  
+  # add column to indicate missing data (recording effort = 0)
+  left_join(missing_data, by = c('deployment', 'rec_date')) %>% 
+  mutate(rec_effort = coalesce(rec_effort, 1)) %>% 
+  
+  # drop unneeded columns
+  select(deployment, depth, species, rec_date, rec_effort)
 
-write_rds(metadata, "Output/minke_metadata.rds")
+
+#COMBINE EFFORT AND PRESENCE RESULTS
+
+# combine effort and presence data to create full dataset
+all_data <- effort%>%
+  full_join(minke_daily_presence, by = c('deployment', 'species', 'rec_date'))%>%
+  mutate(presence = case_when(rec_effort == 0 ~ NA,
+                              rec_effort == 1 & is.na(presence) ~ 0,
+                              .default = presence))%>%
+  
+  #add station column and re-organize
+  transmute(station = factor(str_extract(deployment, '[^-]+')),
+            deployment = as.factor(deployment),
+            depth,
+            species,
+            rec_date,
+            rec_effort,
+            presence)
+  
+  saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
+write.csv(depl_summary, here('data', 'processed', 'deployment_data.csv'))
