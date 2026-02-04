@@ -13,35 +13,16 @@
   library(pacman)
   p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr, sf)
 
-#METHODS---------------------------------
+# read in data
+  all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
   
-#number of stations
+#METHODS---------------------------------
+
+  #number of deployments
         depl_sum <- n_distinct(all_data$deployment)
 
-#number of deployments
+  #number of stations
         station_sum <- n_distinct(all_data$station)
-
-#RESULTS---------------------------------
-        
-#calculate number of recording days and percent presence per deployment
-        depl_presence <- all_data%>%
-          mutate(month = month(rec_date),
-                 year = as_factor(year(rec_date)))%>%
-          group_by(deployment)%>%
-          summarize(p_days = sum(presence, na.rm = TRUE),
-                    r_days = sum(rec_effort),
-                    perc_days = p_days/r_days*100)%>%
-          ungroup()
-
-#calculate number of recording days and percent presence per station
-        station_presence <- all_data%>%
-          mutate(month = month(rec_date),
-                 year = as_factor(year(rec_date)))%>%
-          group_by(station)%>%
-          summarize(p_days = sum(presence, na.rm = TRUE),
-                    r_days = sum(rec_effort),
-                    perc_days = p_days/r_days*100)%>%
-          ungroup()
 
 
 
@@ -51,11 +32,7 @@
 #   group_by(deployment, detectionmonth)%>%
 #   dplyr::summarise(count=n())
 # 
-# #add missing months (months with no minke detections) per deployment and fill with 0
-# trackingsheet <- read_csv("Input/metadata/minkeanalysis_trackingsheet.csv", show_col_types = FALSE)
-# all_deployments <- unique(trackingsheet$deployment)
-# all_months <- 1:12
-# 
+
 # monthly <- monthly%>%
 #   group_by(deployment, detectionmonth)%>%
 #   summarise(monthly_count = sum(count), .groups = "drop")%>%

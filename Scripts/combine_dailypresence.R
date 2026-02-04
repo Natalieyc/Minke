@@ -63,29 +63,25 @@ missing_data <- read_csv(here(metadata_folder, 'missing_dates.csv')) %>%
                              end_missing, 
                              by = "1 day"))) %>% 
   unnest(cols = rec_date) %>% 
-  ungroup() %>% 
+  ungroup()%>%
   mutate(rec_effort = 0)
 
 # load metadata and compile full table
-depl_summary <- read_csv(here(metadata_folder,'deployment_summary.csv'))
+depl_sum <- read_csv(here(metadata_folder,'deployment_summary.csv'))
 
 #load tracking sheet to remove deployments not being used in analysis
 trackingsheet <- read_csv("data/metadata/minkeanalysis_trackingsheet.csv", show_col_types = FALSE)%>%
-  select(deployment, minke_complete, analyst, dailypresence.csv, comments)%>%
+  select(group, deployment, minke_complete, analyst, dailypresence.csv, comments)%>%
       # format deployment names in tracking sheet
       mutate(deployment = str_replace_all(deployment, "_", "-"))
 
 #combine tracking sheet data with depl_summary
-depl_summary <- depl_summary%>%
+depl_summary <- depl_sum%>%
   left_join(trackingsheet, by = c("Deployment" = "deployment"))
 
 #filter for only deployments with completed minke analysis
 depl_summary <- depl_summary%>%
   filter(minke_complete == "Y")
-
-# create full species table
-all_species <- tibble(species = as_factor(c(levels(minke_daily_presence$species))))%>%
-  filter(species == 'Ba')
 
 # compile recording effort
 effort <- depl_summary %>% 
@@ -93,19 +89,17 @@ effort <- depl_summary %>%
   # remove deployment with no dataset
   drop_na('In-water_start') %>% 
   # remove deployment with no dataset
-  drop_na('In-water_end') %>% 
+  drop_na('In-water_end')%>%
   
   # parse dates
-  transmute(deployment = Deployment,
+  transmute(group = group,
+            deployment = Deployment,
             depth = Depth_m,
             firstday = as_date(`In-water_start`)+1,
             lastday = as_date(`In-water_end`)-1)%>%
   
-  # add species & groups
-  merge(all_species, all = T) %>%
-  
   # expand to all recording dates
-  group_by(deployment, species) %>% 
+  group_by(deployment) %>% 
   rowwise() %>% 
   mutate(rec_date = list(seq(firstday, lastday, by = '1 day'))) %>% 
   unnest(cols = rec_date) %>% 
@@ -116,26 +110,79 @@ effort <- depl_summary %>%
   mutate(rec_effort = coalesce(rec_effort, 1)) %>% 
   
   # drop unneeded columns
-  select(deployment, depth, species, rec_date, rec_effort)
+  select(group, deployment, depth, rec_date, rec_effort)
 
 
 #COMBINE EFFORT AND PRESENCE RESULTS
 
 # combine effort and presence data to create full dataset
 all_data <- effort%>%
-  full_join(minke_daily_presence, by = c('deployment', 'species', 'rec_date'))%>%
+  full_join(minke_daily_presence, by = c('deployment', 'rec_date'))%>%
   mutate(presence = case_when(rec_effort == 0 ~ NA,
                               rec_effort == 1 & is.na(presence) ~ 0,
                               .default = presence))%>%
   
   #add station column and re-organize
   transmute(station = factor(str_extract(deployment, '[^-]+')),
+            group,
             deployment = as.factor(deployment),
             depth,
-            species,
             rec_date,
             rec_effort,
             presence)
-  
+
+
+#combine recording schedule data with deployment summary info
+rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
+
+depl_summary <- depl_summary%>%
+  separate(
+    col = `Recording schedule`,
+    into = c("recording_schedule", "duty_cycle"),
+    sep = ":"
+  )
+depl_summary <- depl_summary%>%
+  mutate(across(where(is.character), str_trim))%>%
+  left_join(rec_schedule, by = c('recording_schedule' = 'recording_schedule'))
+
+
+
+#add station column and re-organize
+effort <- effort%>%
+  transmute(station = factor(str_extract(deployment, '[^-]+')),
+            group,
+            deployment = as.factor(deployment),
+            depth,
+            rec_date,
+            rec_effort)
+
+effort <- effort%>%
+  mutate(month = month(rec_date),
+         year = as_factor(year(rec_date)))%>%
+  group_by(deployment)%>%
+  summarize(dep_rec_days = sum(rec_effort))%>%
+  ungroup()
+ 
+Table1 <- depl_summary%>%
+  transmute(station = factor(str_extract(Deployment, '[^-]+')),
+            group,
+            Deployment = as.factor(Deployment),
+            Latitude, 
+            Longitude, 
+            Depth_m, 
+            `Equipment make_model_serial`, 
+            `Hydrophone make_model_serial`,
+            recording_schedule, 
+            duty_cycle, 
+            `In-water_start`, 
+            `In-water_end`, 
+            `Dataset notes`,
+            period_minutes, 
+            recording_stage_details)
+
+Table1 <- Table1%>%
+  left_join(effort, by = c('Deployment' = 'deployment'))
+
   saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
-write.csv(depl_summary, here('data', 'processed', 'deployment_data.csv'))
+write.csv(depl_summary, here('data', 'processed', 'deployment_data_full.csv'))
+write.csv(Table1, here('data', 'processed', 'deployment_data.csv'))

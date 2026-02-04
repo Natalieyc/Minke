@@ -5,7 +5,7 @@ p_load(tidyverse, lubridate,readxl)
 
 # CHANGE THESE ----
 
-deployment_code <- "ESI_2022_07" # input deployment code
+deployment_code <- "ChedB_2023_11" # input deployment code
 
 #Specify if Minke log exists
 include.minke <- TRUE
@@ -43,10 +43,10 @@ if (include.minke == TRUE){
     select(`Species Code`,`Start time`,Call) %>% 
     filter(`Species Code` == "Ba") %>% 
     mutate(detecdate = as_date(`Start time`)) %>% 
-    mutate(calltype= case_when(str_detect(Call, "Slow-Down")~ "SlowDown",
-                               str_detect(Call, "Speed-Up")~ "SpeedUp",
-                               str_detect(Call, "Constant")~"Constant"),
-           callcat= "PulseTrain") %>% 
+    mutate(calltype= case_when(str_detect(Call, "Slow-Down")~ "SD",
+                               str_detect(Call, "Speed-Up")~ "SU",
+                               str_detect(Call, "Constant")~"CT"),
+           callcat= "PT") %>% 
     mutate(definite= case_when(Call != "Unspecified"~1,
                                TRUE~0),
            possible=case_when(Call =="Unspecified"~1,
@@ -56,8 +56,8 @@ if (include.minke == TRUE){
               possible = ifelse(1 %in% possible, 1,0)) %>%
     ungroup() %>% 
     mutate(species="Ba", .after= detecdate)%>% 
-    mutate(presence = case_when(definite>0 ~ 'Definite',
-                                definite==0 & possible>0 ~ 'Possible',
+    mutate(presence = case_when(definite>0 ~ 'D',
+                                definite==0 & possible>0 ~ 'P',
                                 definite==0 & possible==0 ~ 'N')) %>% 
     select(!c(definite, possible))
   
@@ -71,3 +71,5 @@ minke<-minke %>%
 
 ## write to csv ----
 write_csv(minke, paste0(folder_path,deployment_code,"_minkewhale_dailypresence.csv"))
+
+
