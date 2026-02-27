@@ -9,6 +9,12 @@
 # Date created: 2026-02
 
 #----------------------------------------
+
+# load packages
+library(pacman)
+p_load(purrr, dplyr, lubridate, tidyverse, here, ggnewscale, stringr, readr, ggplot2, sf, ggrepel, viridis)
+
+#----------------------------------------
 #load data
 all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
 
@@ -44,8 +50,8 @@ ShelfW <- c('SBVC1', 'SBVC2', 'SBVC3', 'EMBD', 'EMBS', 'ROBP', 'ROBV', 'ROB', 'J
 SlopeW <- c('WSS', 'EFC', 'FCH', 'FCM', 'GBK', 'FCD', 'CCU', 'COC')
 
 #filter for groups
-group_effort <- daily_effort
-#%>%filter(station %in% CB)
+group_effort <- daily_effort #%>%
+  #filter(station %in% SlopeW)
 
 #--------------------------------------------
 
@@ -83,6 +89,6 @@ print(daily_presence)
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("DailyPresence", date_stamp, ".png")
 fig_folder <- "figures/"
-ggsave(filename = fig_name, plot = daily_presence, path = fig_folder, height = 30, width = 25, dpi = 400)
+ggsave(filename = fig_name, plot = daily_presence, path = fig_folder, dpi = 400)
 
 #----------------------------------------------

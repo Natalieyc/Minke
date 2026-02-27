@@ -92,7 +92,7 @@ Map_sightings <- ggplot() +
 print(Map_sightings)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Map_sightings_", date_stamp, ".png")
+fig_name <- paste0("sightings_", date_stamp, ".png")
 fig_folder <- "Figures/"
 ggsave(filename = fig_name, plot = Map_sightings, path = fig_folder, dpi = 400)
 

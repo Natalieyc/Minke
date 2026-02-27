@@ -15,7 +15,7 @@
 
 # read in data
   all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
-  
+  summary_table <- read.csv(here('data', 'processed', 'deployment_data.csv'))
 #METHODS---------------------------------
 
   #number of deployments
@@ -24,8 +24,12 @@
   #number of stations
         station_sum <- n_distinct(all_data$station)
 
-
-
+  #number of recording days
+        recording_days <- sum(all_data$rec_effort)
+        
+  #number of presence days
+        presence_days <- sum(all_data$presence)
+        
 # #Calculate Monthly/Seasonal Presence----
 # #sum number of days with presence by month
 # monthly <- minke_presence%>%

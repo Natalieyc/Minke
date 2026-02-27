@@ -67,11 +67,11 @@ missing_data <- read_csv(here(metadata_folder, 'missing_dates.csv')) %>%
   mutate(rec_effort = 0)
 
 # load metadata and compile full table
-depl_sum <- read_csv(here(metadata_folder,'deployment_summary.csv'))
+depl_sum <- read_csv(here(metadata_folder,'deployment_summary_edits.csv'))
 
 #load tracking sheet to remove deployments not being used in analysis
 trackingsheet <- read_csv("data/metadata/minkeanalysis_trackingsheet.csv", show_col_types = FALSE)%>%
-  select(group, deployment, minke_complete, analyst, dailypresence.csv, comments)%>%
+  select(group, site_no, deployment, minke_complete, analyst, dailypresence.csv, comments)%>%
       # format deployment names in tracking sheet
       mutate(deployment = str_replace_all(deployment, "_", "-"))
 
@@ -93,6 +93,7 @@ effort <- depl_summary %>%
   
   # parse dates
   transmute(group = group,
+            site_no = site_no,
             deployment = Deployment,
             depth = Depth_m,
             firstday = as_date(`In-water_start`)+1,
@@ -110,7 +111,7 @@ effort <- depl_summary %>%
   mutate(rec_effort = coalesce(rec_effort, 1)) %>% 
   
   # drop unneeded columns
-  select(group, deployment, depth, rec_date, rec_effort)
+  select(group, site_no, deployment, depth, rec_date, rec_effort)
 
 
 #COMBINE EFFORT AND PRESENCE RESULTS
@@ -125,6 +126,7 @@ all_data <- effort%>%
   #add station column and re-organize
   transmute(station = factor(str_extract(deployment, '[^-]+')),
             group,
+            site_no,
             deployment = as.factor(deployment),
             depth,
             rec_date,
@@ -151,6 +153,7 @@ depl_summary <- depl_summary%>%
 effort <- effort%>%
   transmute(station = factor(str_extract(deployment, '[^-]+')),
             group,
+            site_no,
             deployment = as.factor(deployment),
             depth,
             rec_date,
@@ -166,6 +169,7 @@ effort <- effort%>%
 Table1 <- depl_summary%>%
   transmute(station = factor(str_extract(Deployment, '[^-]+')),
             group,
+            site_no,
             Deployment = as.factor(Deployment),
             Latitude, 
             Longitude, 
