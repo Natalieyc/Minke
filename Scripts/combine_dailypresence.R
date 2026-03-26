@@ -119,9 +119,9 @@ effort <- depl_summary %>%
 # combine effort and presence data to create full dataset
 all_data <- effort%>%
   full_join(minke_daily_presence, by = c('deployment', 'rec_date'))%>%
-  mutate(presence = case_when(rec_effort == 0 ~ NA,
+  mutate(presence = case_when(rec_effort == 0 ~ 0,
                               rec_effort == 1 & is.na(presence) ~ 0,
-                              .default = presence))%>%
+                              TRUE ~ presence))%>%
   
   #add station column and re-organize
   transmute(station = factor(str_extract(deployment, '[^-]+')),

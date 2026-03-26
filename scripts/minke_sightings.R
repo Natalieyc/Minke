@@ -12,7 +12,8 @@
 
 # load packages
 library(pacman)
-p_load(purrr, dplyr, lubridate, tidyverse, here, ggnewscale, stringr, readr, ggplot2, sf, ggrepel)
+p_load(purrr, dplyr, lubridate, tidyverse, here, ggnewscale, stringr, readr, 
+       ggplot2, sf, ggrepel, ggstar)
 
 #load sightings data
 wsdb_og <- read_csv(here('data','sightings', 'WSDB_Ba_Sightings.csv'))
@@ -47,23 +48,18 @@ wsdb <- wsdb%>%
 
 #filter for sightings between 2015 and 2025
 sightings <- wsdb%>%
-  filter(year >= 2015 & year <= 2025)
-
-#filter out GSL and NFLD sightings
-# sightings <- sightings%>%
-#   filter(!(LATITUDE >= 46 & LATITUDE <= 69.97 & LONGITUDE >= -70 & LONGITUDE <= -61))%>%
-#   filter(!(LATITUDE >= 47.4 & LATITUDE <= 69.97 & LONGITUDE >= -70 & LONGITUDE <= -59.7))%>%
-#   filter(!(LATITUDE >= 48 & LATITUDE <= 69.97 & LONGITUDE >= -70 & LONGITUDE <= -50))%>%
-#   filter(!(LATITUDE >= 44 & LATITUDE <= 69.97 & LONGITUDE >= -56 & LONGITUDE <= -50))%>%
-#   filter(!( LONGITUDE <= -69))%>%
-#   #remove sighting on land
-#   filter(!(LATITUDE == 45.96770 & LONGITUDE == -66.90800))
+  filter(year >= 2015 & year <= 2025)%>%
+  filter(ANIMAL_CONDITION != 'DEAD')%>%
+  filter(WS_ID != '429751')
 
 #Map sightings
 
 #land
-land <- read_sf("Shapes/worldcountries/ne_50m_admin_0_countries.shp")%>%
-  dplyr::filter(CONTINENT == "North America" )
+# path to shapefiles folder
+shapefiles <- 'R:/Science/CetaceanOPPNoise/CetaceanOPPNoise_2/shapefiles'
+# load land areas shapefile
+north_america <- read_sf(here(shapefiles, 'coastline', 'north_america','north_america.shp')) %>%
+  st_transform(crs = 4326)
 
 #bathymetry
 bath <- readRDS("Shapes/bathymetry/bathymetry.RDS")
@@ -75,19 +71,19 @@ Map_sightings <- ggplot() +
   scale_fill_distiller(palette="Blues",guide = 'none') +
   
   #land
-  geom_sf(data = land, color= "darkgrey", fill="darkgrey") +
+  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
   
-  #stations
-  geom_point(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
-             colour = "black",fill = "white", shape = 21, stroke = 0.5, size = 2)+
+  geom_star(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
+              starshape = 1, colour = "#874108", fill = "#F4903E", size = 2, alpha = 0.8)+
   
   theme_bw()+
+ 
+  scale_y_continuous(breaks = seq(40,50, by = 2)) +
+  scale_x_continuous(breaks = seq(-70, -55, by = 2))+
+  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
   
-  scale_y_continuous(breaks = seq(40,52, by = 5)) +
-  scale_x_continuous(breaks = seq(-72, -50, by = 5))+
-  coord_sf(xlim = c(-72, -50), ylim = c(52, 40), expand = FALSE)+
-  
-  labs(title = "WSDB Sightings (2015 - 2024)", x = "", y = "")
+  labs(title = "", x = "", y = "") +
+  theme(axis.text.y = element_text(angle = 90))
 
 print(Map_sightings)
 
@@ -109,23 +105,26 @@ sightings_seasonal <- ggplot() +
   scale_fill_distiller(palette="Blues",guide = 'none') +
 
   #land
-  geom_sf(data = land, color= "darkgrey", fill="darkgrey") +
+  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
 
   #presence
 
   new_scale_fill()+
-  geom_point(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
-             colour = "black", fill = "white", shape = 21, stroke = 0.5)+
+  geom_star(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
+            starshape = 1, colour = "black", fill = "white", size = 2, alpha = 0.8)+
+  
 
   facet_wrap(~season, ncol = 2, nrow = 2)+
   
   theme_bw()+
 
-  scale_y_continuous(breaks = seq(40,52, by = 5)) +
-  scale_x_continuous(breaks = seq(-72, -50, by = 5))+
-  coord_sf(xlim = c(-72, -50), ylim = c(52, 40), expand = FALSE)+
+  scale_y_continuous(breaks = seq(40,50, by = 2),
+                     sec.axis = dup_axis()) +
+  scale_x_continuous(breaks = seq(-70, -55, by = 2))+
+  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
 
-  labs(title = "WSDB Sightings - Seasonal (2015 - 2024)", x = "", y = "")
+  labs(title = "", x = "", y = "")+
+  theme(axis.text.y = element_text(angle = 90))
 
 print(sightings_seasonal)
 

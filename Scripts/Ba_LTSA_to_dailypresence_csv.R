@@ -5,7 +5,7 @@ p_load(tidyverse, lubridate,readxl)
 
 # CHANGE THESE ----
 
-deployment_code <- "MBK_2021_09" # input deployment code
+deployment_code <- "MDB1_2024_09" # input deployment code
 
 #Specify if Minke log exists
 include.minke <- TRUE

@@ -30,59 +30,48 @@
   #number of presence days
         presence_days <- sum(all_data$presence)
         
-# #Calculate Monthly/Seasonal Presence----
-# #sum number of days with presence by month
-# monthly <- minke_presence%>%
-#   group_by(deployment, detectionmonth)%>%
-#   dplyr::summarise(count=n())
-# 
-
-# monthly <- monthly%>%
-#   group_by(deployment, detectionmonth)%>%
-#   summarise(monthly_count = sum(count), .groups = "drop")%>%
-#   complete(deployment = all_deployments, 
-#            detectionmonth = all_months, 
-#            fill = list(monthly_count = 0))
-# 
-# #join monthly presence data with metadata and calculate percent days
-# monthly_presence <- minke_metadata%>%
-#   left_join(monthly, by = c("Deployment" = "deployment"))%>%
-#   mutate(monthly_percent = monthly_count/total_rec_days *100) #percent of days with Ba by deployment per month
-# 
-# write_rds(monthly_presence, "Output/monthly_presence.rds")
-# 
-# #add seasons
-# seasonal <- monthly_presence%>%
-#   mutate(season = case_when(
-#     detectionmonth == "12" ~ "Winter",
-#     detectionmonth == "1" ~ "Winter",
-#     detectionmonth == "2" ~ "Winter",
-#     detectionmonth == "3" ~ "Spring",
-#     detectionmonth == "4" ~ "Spring",
-#     detectionmonth == "5" ~ "Spring",
-#     detectionmonth == "6" ~ "Summer",
-#     detectionmonth == "7" ~ "Summer",
-#     detectionmonth == "8" ~ "Summer",
-#     detectionmonth == "9" ~ "Fall",
-#     detectionmonth == "10" ~ "Fall",
-#     detectionmonth == "11" ~ "Fall"
-#   ))
-# 
-# ##add total counts by Dep_Code (station not deployment) - sum by season across years
-# seasonal <- seasonal%>%
-#   group_by(Dep_Code, season)%>%
-#   summarise(seasonal_presence = sum(monthly_count))
-# 
-# #pull the total number of recording days for a station over all years from station_presence
-# seasonal_presence <- seasonal%>%
-#   left_join(
-#     station_presence%>%
-#       select(Dep_Code, total_rec_days),
-#     by = "Dep_Code")%>%
-#   mutate(seasonal_percent = seasonal_presence / total_rec_days *100) #calculate percent of days with Ba per season per station
-# 
-# #combine station metadata
-# seasonal_presence <- seasonal_presence%>%
-#   left_join(stations, by = c("Dep_Code" = "Station"))
-# 
-# write_rds(seasonal_presence, "Output/seasonal_presence.rds")
+  #total # recording days per deployment
+        rec_day_dep <- all_data%>%
+        group_by(deployment, site_no)%>%
+        summarize(stn_rec_days = sum(rec_effort))%>%
+        ungroup()      
+  
+  #total # recording days per station
+        rec_days_stn <- all_data%>%
+          group_by(station, site_no)%>%
+          summarize(stn_rec_days = sum(rec_effort))%>%
+          ungroup()
+        
+  #percent days per region
+        presence_reg <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(group)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
+  #percent days per region
+        pres_reg_szn <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          mutate(season = case_when(
+            month == "12" ~ "Winter",
+            month == "1" ~ "Winter",
+            month == "2" ~ "Winter",
+            month == "3" ~ "Spring",
+            month == "4" ~ "Spring",
+            month == "5" ~ "Spring",
+            month == "6" ~ "Summer",
+            month == "7" ~ "Summer",
+            month == "8" ~ "Summer",
+            month == "9" ~ "Fall",
+            month == "10" ~ "Fall",
+            month == "11" ~ "Fall"))%>%
+          group_by(group, season)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
