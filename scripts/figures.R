@@ -120,11 +120,11 @@ context <- ggplot() +
 
   theme_void()+
 
-  coord_sf(xlim = c(-180, -10), ylim = c(85, 22), expand = FALSE)+
+  coord_sf(xlim = c(-180, -10), ylim = c(85, 10), expand = FALSE)+
 
   theme(legend.position = "none",
         axis.text = element_blank(),
-        panel.background = element_rect(fill = "#D1E5F0"),
+        panel.background = element_rect(fill = "grey85"),
         panel.border = element_rect(colour = "black", linewidth = 1),
         # Remove all background grid lines
         panel.grid.major = element_blank(), 
@@ -133,12 +133,12 @@ context <- ggplot() +
 
   labs(title = "", x = "", y = "") 
 
-# print(context)
+print(context)
 
 Figure1 <- 
   ggdraw() +
   draw_plot(Fig1) +
-  draw_plot(context, x = 0.065, y = 0.7, width = .3, height = 0.3)
+  draw_plot(context, x = 0.065, y = 0.69, width = .3, height = 0.3)
 
 print(Figure1)
 
@@ -185,8 +185,12 @@ wsdb <- wsdb%>%
 #filter for sightings between 2015 and 2025, get rid of dead/stranding records
 sightings <- wsdb%>%
   filter(year >= 2015 & year <= 2025)%>%
-  filter(ANIMAL_CONDITION != 'DEAD')%>%
+  filter(ANIMAL_CONDITION != 'DEAD' | is.na(ANIMAL_CONDITION))%>%
   filter(WS_ID != '429751')
+
+#filter for sightings outside of study area
+sightings <- sightings%>%
+  filter(LATITUDE > 41 & LATITUDE < 48 & LONGITUDE > -68 & LONGITUDE < -55)
 
 #apply order of facet plots (season order)
 season.order <- c("Spring", "Summer", "Fall", "Winter")
@@ -199,6 +203,19 @@ seasons <- data.frame(
 )
 
 seasons$season <- factor(seasons$season, levels = season.order)
+
+#summarize data
+types <- sightings%>%
+  group_by(TRIPTYPE)%>%
+  dplyr::summarise(count=n())
+
+certainty <- sightings%>%
+  group_by(IDREL_DESC)%>%
+  dplyr::summarise(count=n())
+
+szn_sightings <- sightings%>%
+  group_by(season)%>%
+  dplyr::summarise(count=n())
 
 sightings_seasonal <- ggplot() +
   
@@ -355,7 +372,7 @@ ggsave(filename = fig_name, plot = Fig4, path = fig_folder, height = 6, width = 
 weekly <- all_data%>%
   mutate(month = month(rec_date),
          year = as_factor(year(rec_date)),
-         week = week(rec_date))
+         week = week(rec_date))%>%
   mutate(week = case_when(
     week == 53 ~ 52,
     TRUE ~ week))%>%
@@ -364,19 +381,35 @@ weekly <- all_data%>%
             r_days = sum(rec_effort),
             perc_days = p_days/r_days*100)%>%
   ungroup()
-
-weekly_check <- all_data%>%
-  mutate(month = month(rec_date),
-         year = as_factor(year(rec_date)),
-         week = week(rec_date))%>%
-  mutate(week = case_when(week == 53 ~ 52,
-                          TRUE ~ week))%>%
-  group_by(station, site_no, group, year, week)%>%
-  summarize(p_days = sum(presence, na.rm = TRUE),
-            r_days = sum(rec_effort),
-            perc_days = p_days/r_days*100)%>%
-  ungroup()
-write.csv(weekly_check, here('data', 'processed', 'weekly_check.csv'))
+  
+# #remove problematic partial weeks
+# partial <- all_data%>%
+#   mutate(month = month(rec_date),
+#          year = as_factor(year(rec_date)),
+#          week = week(rec_date))%>%
+#   mutate(week = case_when(
+#     week == 53 ~ 52,
+#     TRUE ~ week))%>%
+#   group_by(station, site_no, group, year, week)%>%
+#   summarize(p_days = sum(presence, na.rm = TRUE),
+#             r_days = sum(rec_effort),
+#             perc_days = p_days/r_days*100)%>%
+#   ungroup()
+# 
+# #remove weeks with 5 or less recording days and presence > 0
+# partial <- partial%>%
+#   filter(!(r_days <= 5 & perc_days > 0))
+# 
+# #remove all weeks with less than 7 recording days
+# partial <- partial%>%
+#   filter(r_days > 6) 
+# 
+# weekly <- partial%>%
+#   group_by(station, site_no, group, week)%>%
+#   summarize(p_days = sum(p_days, na.rm = TRUE),
+#             r_days = sum(r_days),
+#             perc_days = p_days/r_days*100)%>%
+#   ungroup()
 
 weekly <- weekly%>%
   complete(

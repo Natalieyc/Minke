@@ -5,7 +5,7 @@ p_load(tidyverse, lubridate,readxl)
 
 # CHANGE THESE ----
 
-deployment_code <- "MDB1_2024_09" # input deployment code
+deployment_code <- "CSW_2020_09" # input deployment code
 
 #Specify if Minke log exists
 include.minke <- TRUE
@@ -70,6 +70,5 @@ minke<-minke %>%
   filter(detecdate<=metadata$end)
 
 ## write to csv ----
-write_csv(minke, paste0(folder_path,deployment_code,"_minkewhale_dailypresence.csv"))
-
+write.csv(minke, here('data', 'dailypresence', '_minkewhale_dailypresence.csv'))
 

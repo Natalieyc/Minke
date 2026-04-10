@@ -41,6 +41,22 @@
           group_by(station, site_no)%>%
           summarize(stn_rec_days = sum(rec_effort))%>%
           ungroup()
+  
+  #years with presence
+        years <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(year)%>%
+          summarize(year_pres = sum(presence))%>%
+          ungroup()
+        
+  #recording effort by year
+        year_effort <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(year)%>%
+          summarize(year_effort = sum(rec_effort))%>%
+          ungroup()
         
   #percent days per region
         presence_reg <- all_data%>%
@@ -52,7 +68,7 @@
                     perc_days = p_days/r_days*100)%>%
           ungroup()
         
-  #percent days per region
+  #seasonal percent days per region
         pres_reg_szn <- all_data%>%
           mutate(month = month(rec_date),
                  year = as_factor(year(rec_date)))%>%
@@ -75,3 +91,25 @@
                     perc_days = p_days/r_days*100)%>%
           ungroup()
         
+  #total seasonal percentage
+        season_sum <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          mutate(season = case_when(
+            month == "12" ~ "Winter",
+            month == "1" ~ "Winter",
+            month == "2" ~ "Winter",
+            month == "3" ~ "Spring",
+            month == "4" ~ "Spring",
+            month == "5" ~ "Spring",
+            month == "6" ~ "Summer",
+            month == "7" ~ "Summer",
+            month == "8" ~ "Summer",
+            month == "9" ~ "Fall",
+            month == "10" ~ "Fall",
+            month == "11" ~ "Fall"))%>%
+          group_by(season)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    perc_days = p_days/1487*100)%>%
+          ungroup()
+          
