@@ -50,6 +50,14 @@
           summarize(year_pres = sum(presence))%>%
           ungroup()
         
+  #months with presence
+        months <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(month)%>%
+          summarize(month_pres = sum(presence))%>%
+          ungroup()
+        
   #recording effort by year
         year_effort <- all_data%>%
           mutate(month = month(rec_date),
@@ -66,6 +74,15 @@
           summarize(p_days = sum(presence, na.rm = TRUE),
                     r_days = sum(rec_effort),
                     perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
+  #percent of all presence days per region
+        perc_of_reg <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(group)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    perc_days = p_days/1487*100)%>%
           ungroup()
         
   #seasonal percent days per region
@@ -91,6 +108,7 @@
                     perc_days = p_days/r_days*100)%>%
           ungroup()
         
+    
   #total seasonal percentage
         season_sum <- all_data%>%
           mutate(month = month(rec_date),
@@ -113,3 +131,27 @@
                     perc_days = p_days/1487*100)%>%
           ungroup()
           
+  #seasonal percent presence
+        sum_seasonal <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          mutate(season = case_when(
+            month == "12" ~ "Winter",
+            month == "1" ~ "Winter",
+            month == "2" ~ "Winter",
+            month == "3" ~ "Spring",
+            month == "4" ~ "Spring",
+            month == "5" ~ "Spring",
+            month == "6" ~ "Summer",
+            month == "7" ~ "Summer",
+            month == "8" ~ "Summer",
+            month == "9" ~ "Fall",
+            month == "10" ~ "Fall",
+            month == "11" ~ "Fall"
+          ))%>%
+          group_by(season)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+        

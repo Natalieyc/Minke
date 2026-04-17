@@ -192,6 +192,15 @@ sightings <- wsdb%>%
 sightings <- sightings%>%
   filter(LATITUDE > 41 & LATITUDE < 48 & LONGITUDE > -68 & LONGITUDE < -55)
 
+# sightings <- sightings%>%
+#   filter(!IDREL_DESC %in% c('UNSURE/POSSIBLE','PROBABLE') | is.na(IDREL_DESC))
+# 
+# sightings <- sightings%>%
+#   filter(IDREL_DESC != 'UNSURE/POSSIBLE'| is.na(IDREL_DESC))
+
+sightings <- sightings%>%
+  filter(IDREL_DESC == 'DEFINITE')
+
 #apply order of facet plots (season order)
 season.order <- c("Spring", "Summer", "Fall", "Winter")
 sightings$season <- factor(sightings$season, levels = season.order)
@@ -204,18 +213,18 @@ seasons <- data.frame(
 
 seasons$season <- factor(seasons$season, levels = season.order)
 
-#summarize data
-types <- sightings%>%
-  group_by(TRIPTYPE)%>%
-  dplyr::summarise(count=n())
-
-certainty <- sightings%>%
-  group_by(IDREL_DESC)%>%
-  dplyr::summarise(count=n())
-
-szn_sightings <- sightings%>%
-  group_by(season)%>%
-  dplyr::summarise(count=n())
+# #summarize data
+# types <- sightings%>%
+#   group_by(TRIPTYPE)%>%
+#   dplyr::summarise(count=n())
+# 
+# certainty <- sightings%>%
+#   group_by(IDREL_DESC)%>%
+#   dplyr::summarise(count=n())
+# 
+# szn_sightings <- sightings%>%
+#   group_by(season)%>%
+#   dplyr::summarise(count=n())
 
 sightings_seasonal <- ggplot() +
   
@@ -229,8 +238,8 @@ sightings_seasonal <- ggplot() +
   #sightings
   new_scale_fill()+
   
-  geom_star(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
-            starshape = 1, colour = "black", fill = "black", size = 2, alpha = 0.7)+
+  geom_point(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
+            shape = 24, colour = "black", fill = "#462255", size = 2, alpha = 0.8)+
   
   #by season
   facet_wrap(~season, ncol = 2) +
@@ -259,7 +268,7 @@ sightings_seasonal <- ggplot() +
 print(sightings_seasonal)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure3_sightings", date_stamp, ".png")
+fig_name <- paste0("Figure3_sightings_definiteonly", date_stamp, ".png")
 fig_folder <- "Figures/"
 ggsave(filename = fig_name, plot = sightings_seasonal, path = fig_folder, height = 6, width = 8, units = 'in', dpi = 400)
 
@@ -300,7 +309,7 @@ seasonal <- seasonal%>%
   group_by(season) %>% 
   dplyr::arrange(desc(perc_days), .by_group = T) %>% 
   ungroup()
-
+  
 #dataframe for season labels
 seasons <- data.frame(
   season = c('Spring', 'Summer', 'Fall', 'Winter'),
@@ -331,7 +340,7 @@ Fig4 <- ggplot() +
              breaks = c(0, 20, 40, 60, 80, 100))+
   
   scale_fill_gradientn(name = '% Days',
-                       colours = c('white', '#1E3D00', '#1E3D00'),
+                       colours = c('white', '#3C5129', '#3C5129'),
                        values = scales::rescale(c(0, 0.000001,100)),
                        limits = c(0, 100),
                        breaks = c(0, 20, 40, 60, 80, 100),
@@ -382,19 +391,19 @@ weekly <- all_data%>%
             perc_days = p_days/r_days*100)%>%
   ungroup()
   
-# #remove problematic partial weeks
-# partial <- all_data%>%
-#   mutate(month = month(rec_date),
-#          year = as_factor(year(rec_date)),
-#          week = week(rec_date))%>%
-#   mutate(week = case_when(
-#     week == 53 ~ 52,
-#     TRUE ~ week))%>%
-#   group_by(station, site_no, group, year, week)%>%
-#   summarize(p_days = sum(presence, na.rm = TRUE),
-#             r_days = sum(rec_effort),
-#             perc_days = p_days/r_days*100)%>%
-#   ungroup()
+#remove problematic partial weeks
+partial <- all_data%>%
+  mutate(month = month(rec_date),
+         year = as_factor(year(rec_date)),
+         week = week(rec_date))%>%
+  mutate(week = case_when(
+    week == 53 ~ 52,
+    TRUE ~ week))%>%
+  group_by(station, site_no, group, year, week)%>%
+  summarize(p_days = sum(presence, na.rm = TRUE),
+            r_days = sum(rec_effort),
+            perc_days = p_days/r_days*100)%>%
+  ungroup()
 # 
 # #remove weeks with 5 or less recording days and presence > 0
 # partial <- partial%>%
@@ -417,7 +426,7 @@ weekly <- weekly%>%
     week = 1:52)
 
 #grouping order
-group.order <- c( 'Western Shelf', 'Western Slope', 'Eastern Slope', 'Eastern Shelf', 'Cabot Strait')
+group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Cabot Strait')
 rev.grp.order <- rev(group.order)
 
 #apply orders
@@ -425,14 +434,20 @@ weekly$group <- factor(weekly$group, levels = rev.grp.order)
 weekly$site_no <- factor(weekly$site_no, levels = rev(1:47))
 
 #relabel groups
-group.label <- c('Western Slope' =  'Western\nSlope', 
-                 'Western Shelf' =  'Western\nShelf', 
+group.label <- c('Western Shelf' =  'Western\nShelf', 
+                 'Western Slope' =  'Western\nSlope', 
                  'Eastern Slope' = 'Eastern\nSlope', 
                  'Eastern Shelf' = 'Eastern\nShelf', 
                  'Cabot Strait' = 'Cabot\nStrait')
 weekly <- weekly%>%
   mutate(group = recode(group, !!!group.label))
 
+#summary info
+sum_weeks <- weekly%>%
+  filter(!(is.na(p_days)))%>%
+  group_by(week)%>%
+  summarize(week_pres_sum = sum(p_days)) 
+  
 ht_weekly <- ggplot() +
   
   geom_tile(data = weekly, aes(x = factor(week), y = factor(site_no), fill = perc_days)) +
