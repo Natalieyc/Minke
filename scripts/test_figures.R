@@ -102,7 +102,7 @@ ggsave(filename = fig_name, plot = TMap1, path = fig_folder, dpi = 400)
 station_presence <- all_data%>%
   mutate(month = month(rec_date),
          year = as_factor(year(rec_date)))%>%
-  group_by(station, site_no)%>%
+  group_by(station, site_no, year)%>%
   summarize(p_days = sum(presence, na.rm = TRUE),
             r_days = sum(rec_effort),
             perc_days = p_days/r_days*100)%>%
@@ -162,6 +162,15 @@ monthly.bar <- all_data%>%
   mutate(month = month(rec_date),
          year = as_factor(year(rec_date)))%>%
   group_by(station, group, year, month)%>%
+  summarize(p_days = sum(presence, na.rm = TRUE),
+            r_days = sum(rec_effort),
+            perc_days = p_days/r_days*100)%>%
+  ungroup()
+
+monthly.stn <- all_data%>%
+  mutate(month = month(rec_date),
+         year = as_factor(year(rec_date)))%>%
+  group_by(station, group, month)%>%
   summarize(p_days = sum(presence, na.rm = TRUE),
             r_days = sum(rec_effort),
             perc_days = p_days/r_days*100)%>%

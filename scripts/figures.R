@@ -15,7 +15,7 @@
 library(pacman)
 p_load(purrr, dplyr, lubridate, tidyverse, here, ggnewscale, stringr, readr, 
        ggpattern, ggplot2, sf, ggrepel, viridis, forcats, RColorBrewer, terra, 
-       tidyterra, patchwork, cowplot, marmap, ggstar, ggh4x)
+       tidyterra, patchwork, cowplot, marmap, ggstar, ggh4x, ggspatial)
 
 #load data
 all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
@@ -94,7 +94,15 @@ Fig1 <- ggplot() +
         axis.text = element_text(size = 10),
         axis.text.y = element_text(angle = 90))+
   
-  labs(title = "", x = "", y = "")
+  labs(title = "", x = "", y = "") +
+  
+  annotation_north_arrow(
+    location = 'br',
+    which_north = 'true',
+    pad_y = unit(0.4, "in"),
+    pad_x = unit(0.4, "in"),
+    style = north_arrow_fancy_orienteering()
+  )
 
 # print(Fig1)
 
@@ -133,7 +141,7 @@ context <- ggplot() +
 
   labs(title = "", x = "", y = "") 
 
-print(context)
+# print(context)
 
 Figure1 <- 
   ggdraw() +
@@ -198,8 +206,8 @@ sightings <- sightings%>%
 # sightings <- sightings%>%
 #   filter(IDREL_DESC != 'UNSURE/POSSIBLE'| is.na(IDREL_DESC))
 
-sightings <- sightings%>%
-  filter(IDREL_DESC == 'DEFINITE')
+# sightings <- sightings%>%
+#   filter(IDREL_DESC == 'DEFINITE')
 
 #apply order of facet plots (season order)
 season.order <- c("Spring", "Summer", "Fall", "Winter")
@@ -208,23 +216,72 @@ sightings$season <- factor(sightings$season, levels = season.order)
 #dataframe for season labels
 seasons <- data.frame(
   season = c('Spring', 'Summer', 'Fall', 'Winter'),
-  label = c('Spring', 'Summer', 'Fall', 'Winter')
+  label = c(' Spring\n(Mar-May)', ' Summer\n(Jun-Aug)', ' Fall\n(Sep-Nov)', ' Winter\n(Dec-Feb)')
 )
 
 seasons$season <- factor(seasons$season, levels = season.order)
 
-# #summarize data
-# types <- sightings%>%
+#make new data type column to account for both trip type and data type columns
+sightings <- sightings%>%
+  mutate(DESC = case_when(
+    TRIPTYPE == "Research (non-marine mammal target species)" & DATATYPE %in% c("MMO without effort", "Opportunistic", "") ~ "Non-effort, non-MM research",
+    TRIPTYPE == "Research (non-marine mammal target species)" & DATATYPE == "MMO with effort" ~ "Effort-based, non-MM research",
+    TRIPTYPE == "Survey (non-marine mammal target species)" ~ "Non-effort, non-MM research",
+    TRIPTYPE == "Fisheries Surveillance" & DATATYPE %in% c("MMO without effort", "Opportunistic", "") ~ "Non-effort fisheries surveillance",
+    TRIPTYPE == "Fisheries Surveillance" & DATATYPE %in% c("C&P Marine Mammal Survey Flights") ~ "Effort-based fisheries surveillance",
+    TRIPTYPE == "CCG activities" ~ "Opportunistic CCG",
+    TRIPTYPE == "Commercial shipping" ~ "Opportunistic Commercial shipping",
+    TRIPTYPE == "Fishing" ~ "Opportunistic fishing",
+    TRIPTYPE == "General public activities" ~ "Opportunistic general public",
+    TRIPTYPE == "Marine Mammal Research" & DATATYPE %in% c("Unknown effort/legacy records", "MMO without effort", "Opportunistic", "") ~ "Non-effort, MM research",
+    TRIPTYPE == "Marine Mammal Research" & DATATYPE == "Targeted cetacean survey" ~ "Effort-based MM research",
+    TRIPTYPE == "Marine Mammal Survey" ~ "Effort-based MM research",
+    TRIPTYPE == "Military" ~ "Opportunistic military",
+    TRIPTYPE == "Multibeam survey" & DATATYPE == "MMO with effort" ~ "Effort-based multibeam survey",
+    TRIPTYPE == "Multibeam survey" & DATATYPE == "MMO without effort" ~ "Opportunistic multibeam survey",
+    TRIPTYPE == "Oil and Gas" ~ "Opportunistic oil & gas",
+    TRIPTYPE == "Passenger vessels" ~ "Opportunistic passenger vessels",
+    TRIPTYPE == "Transport Canada Surveillance" ~ "Effort-based, transport canada survey",
+    TRIPTYPE == "Whale Rescue" ~ "Non-effort, MM research",
+    TRIPTYPE == "Whalewatch" & DATATYPE %in% c("Whalewatch", "Opportunistic", "") ~ "Non-effort whalewatch",
+    TRIPTYPE == "Whalewatch" & DATATYPE == "Targeted cetacean survey" ~ "Effort-based MM research",
+    TRUE ~ TRIPTYPE))
+
+sightings <- sightings%>%
+  mutate(TYPE = case_when(
+    TRIPTYPE %in% c("Research (non-marine mammal target species)", "Survey (non-marine mammal target species)") & DATATYPE %in% c("MMO without effort", "Opportunistic", "") ~ "Non-effort, non-MM biological research",
+    TRIPTYPE %in% c("Research (non-marine mammal target species)", "Survey (non-marine mammal target species)") & DATATYPE == "MMO with effort" ~ "Effort-based, non-MM biological research",
+    TRIPTYPE %in% c("Fisheries Surveillance", "Multibeam survey", "Transport Canada Surveillance") & DATATYPE %in% c("C&P Marine Mammal Survey Flights", "MMO with effort", "Transport Canada Survey Flights") ~ "Effort-based, non-biological survey",
+    TRIPTYPE %in% c("Fisheries Surveillance", "Multibeam survey") & DATATYPE %in% c("MMO without effort", "Opportunistic", "") ~ "Non-effort, non-biological activities",
+    TRIPTYPE %in% c("CCG activities", "Fishing", "Commercial shipping", "General public activities", "Military", "Oil and Gas", "Passenger vessels") ~ "Non-effort, non-biological activities",
+    TRIPTYPE %in% c("Marine Mammal Research", "Marine Mammal Survey", "Whale Rescue", "Whalewatch") & DATATYPE %in% c("Unknown effort/legacy records", "MMO without effort", "Opportunistic", "", "Whalewatch") ~ "Non-effort, MM-focused activities",
+    TRIPTYPE %in% c("Marine Mammal Research", "Marine Mammal Survey", "Whalewatch") & DATATYPE %in% c("Targeted cetacean survey", "MMO with effort", "Stratified random megafauna survey") ~ "Effort-based, MM-focused activities",
+    TRUE ~ TRIPTYPE))
+
+# #summarize data - Note: effort-based/MM survey records under "whalewatch"
+# triptypes <- sightings%>%
 #   group_by(TRIPTYPE)%>%
+#   dplyr::summarise(count=n())
+# 
+# description <- sightings%>%
+#   group_by(DESC)%>%
+#   dplyr::summarise(count=n())
+# 
+# type <- sightings%>%
+#   group_by(TYPE)%>%
+#   dplyr::summarise(count=n())
+# 
+# types <- sightings%>%
+#   group_by(TYPE, TRIPTYPE)%>%
 #   dplyr::summarise(count=n())
 # 
 # certainty <- sightings%>%
 #   group_by(IDREL_DESC)%>%
 #   dplyr::summarise(count=n())
-# 
-# szn_sightings <- sightings%>%
-#   group_by(season)%>%
-#   dplyr::summarise(count=n())
+
+szn_sightings <- sightings%>%
+  group_by(season)%>%
+  dplyr::summarise(count=n())
 
 sightings_seasonal <- ggplot() +
   
@@ -239,7 +296,7 @@ sightings_seasonal <- ggplot() +
   new_scale_fill()+
   
   geom_point(data = sightings, aes(x = LONGITUDE, y = LATITUDE),
-            shape = 24, colour = "black", fill = "#462255", size = 2, alpha = 0.8)+
+            shape = 21, colour = "black", fill = "#462255", size = 2, alpha = 0.8)+
   
   #by season
   facet_wrap(~season, ncol = 2) +
@@ -268,7 +325,7 @@ sightings_seasonal <- ggplot() +
 print(sightings_seasonal)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure3_sightings_definiteonly", date_stamp, ".png")
+fig_name <- paste0("Figure5_sightings", date_stamp, ".png")
 fig_folder <- "Figures/"
 ggsave(filename = fig_name, plot = sightings_seasonal, path = fig_folder, height = 6, width = 8, units = 'in', dpi = 400)
 
@@ -294,7 +351,7 @@ seasonal <- all_data%>%
     month == "10" ~ "Fall",
     month == "11" ~ "Fall"
   ))%>%
-  group_by(station, site_no, season)%>%
+  group_by(group, station, site_no, season)%>%
   summarize(p_days = sum(presence, na.rm = TRUE),
             r_days = sum(rec_effort),
             perc_days = p_days/r_days*100)%>%
@@ -313,7 +370,7 @@ seasonal <- seasonal%>%
 #dataframe for season labels
 seasons <- data.frame(
   season = c('Spring', 'Summer', 'Fall', 'Winter'),
-  label = c('Spring', 'Summer', 'Fall', 'Winter')
+  label = c(' Spring\n(Mar-May)', ' Summer\n(Jun-Aug)', ' Fall\n(Sep-Nov)', ' Winter\n(Dec-Feb)')
 )
 seasons$season <- factor(seasons$season, levels = season.order)
 
@@ -526,7 +583,7 @@ daily_effort <- daily_effort %>%
 
 
 #grouping order
-group.order <- c('Western Shelf', 'Western Slope', 'Eastern Slope', 'Eastern Shelf', 'Cabot Strait')
+group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Cabot Strait')
 rev.grp.order <- rev(group.order)
 
 #apply orders
@@ -534,9 +591,9 @@ daily_effort$group.x <- factor(daily_effort$group.x, levels = rev.grp.order)
 daily_effort$site_no.x <- factor(daily_effort$site_no.x, levels = rev(1:47))
 
 #relabel groups
-group.label <- c('Western Shelf' =  'Western\nShelf', 
-                 'Western Slope' =  'Western\nSlope', 
+group.label <- c('Western Slope' =  'Western\nSlope', 
                  'Eastern Slope' = 'Eastern\nSlope', 
+                 'Western Shelf' =  'Western\nShelf',
                  'Eastern Shelf' = 'Eastern\nShelf', 
                  'Cabot Strait' = 'Cabot\nStrait')
 daily_effort <- daily_effort%>%

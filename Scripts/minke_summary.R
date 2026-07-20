@@ -50,6 +50,26 @@
           summarize(year_pres = sum(presence))%>%
           ungroup()
         
+  #percent days per year with presence
+        year_perc <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(year)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                  r_days = sum(rec_effort),
+                  perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
+  #percent days per year with presence at each site
+        year_stn <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(year, station)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+    
   #months with presence
         months <- all_data%>%
           mutate(month = month(rec_date),
@@ -57,6 +77,20 @@
           group_by(month)%>%
           summarize(month_pres = sum(presence))%>%
           ungroup()
+        
+  #deployment presence
+        depl_presence <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(deployment)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+  
+  #number of deployments with presence
+        depl_pres <- depl_presence%>%
+          filter(p_days != 0)
         
   #recording effort by year
         year_effort <- all_data%>%
@@ -153,5 +187,23 @@
           summarize(p_days = sum(presence, na.rm = TRUE),
                     r_days = sum(rec_effort),
                     perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
+        #total monthly percentage
+        monthly_sum <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(month)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    perc_days = p_days/1487*100)%>%
+          ungroup()
+        
+        #total monthly percentage by geographic region
+        monthly_region <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(month, group)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    perc_days = p_days/1487*100)%>%
           ungroup()
         

@@ -133,6 +133,7 @@ all_data <- effort%>%
             rec_effort,
             presence)
 
+saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
 
 #combine recording schedule data with deployment summary info
 rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
@@ -187,6 +188,5 @@ Table1 <- depl_summary%>%
 Table1 <- Table1%>%
   left_join(effort, by = c('Deployment' = 'deployment'))
 
-  saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
 write.csv(depl_summary, here('data', 'processed', 'deployment_data_full.csv'))
 write.csv(Table1, here('data', 'processed', 'deployment_data.csv'))
