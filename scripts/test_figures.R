@@ -99,7 +99,7 @@ ggsave(filename = fig_name, plot = TMap1, path = fig_folder, dpi = 400)
 #Percent days with minke presence by station across all years
 
 #calculate number of recording days and percent presence per station
-station_presence <- all_data%>%
+station_pres_year <- all_data%>%
   mutate(month = month(rec_date),
          year = as_factor(year(rec_date)))%>%
   group_by(station, site_no, year)%>%
@@ -108,8 +108,38 @@ station_presence <- all_data%>%
             perc_days = p_days/r_days*100)%>%
   ungroup()
 
-write.csv(station_presence, here('data', 'processed', 'station_presence.csv'))
+station_pres_szn <- all_data%>%
+  mutate(month = month(rec_date),
+         year = as_factor(year(rec_date)))%>%
+  mutate(season = case_when(
+    month == "12" ~ "Winter",
+    month == "1" ~ "Winter",
+    month == "2" ~ "Winter",
+    month == "3" ~ "Spring",
+    month == "4" ~ "Spring",
+    month == "5" ~ "Spring",
+    month == "6" ~ "Summer",
+    month == "7" ~ "Summer",
+    month == "8" ~ "Summer",
+    month == "9" ~ "Fall",
+    month == "10" ~ "Fall",
+    month == "11" ~ "Fall"
+  ))%>%
+  group_by(station, site_no, season)%>%
+  summarize(p_days = sum(presence, na.rm = TRUE),
+            r_days = sum(rec_effort),
+            perc_days = p_days/r_days*100)%>%
+  ungroup()
 
+
+station_presence <- all_data%>%
+  mutate(month = month(rec_date),
+         year = as_factor(year(rec_date)))%>%
+  group_by(station, site_no)%>%
+  summarize(p_days = sum(presence, na.rm = TRUE),
+            r_days = sum(rec_effort),
+            perc_days = p_days/r_days*100)%>%
+  ungroup()
 #add station summary info to station presence
 stations <- station_presence %>%
   left_join(stn_summary, by = c('station' = 'Code'))
@@ -212,236 +242,7 @@ print(monthly_bar)
 
 #-----------------------------------------------
 
-# Figure 3 Patchwork test - Seasonal Sightings Map----
-#to adjust positions of axes labels
-
-#load sightings data
-wsdb_og <- read_csv(here('data','sightings', 'WSDB_Ba_Sightings.csv'))
-
-#format coordinates
-wsdb_og$LATITUDE <- as.numeric(wsdb_og$LATITUDE)
-wsdb_og$LONGITUDE <- as.numeric(wsdb_og$LONGITUDE)
-
-#format date
-wsdb_og$WS_DATE <- as.POSIXct(wsdb_og$"WS_DATE", tz = "UTC", format = "%m/%d/%Y")
-
-#create columns for year, month and day
-wsdb <- wsdb_og%>%
-  mutate(year=year(WS_DATE), month = month(WS_DATE), day = yday(WS_DATE)) #so we can check seasonality
-
-#add column for seasons
-wsdb <- wsdb%>%
-  mutate(season = case_when(
-    month == "12" ~ "Winter",
-    month == "1" ~ "Winter",
-    month == "2" ~ "Winter",
-    month == "3" ~ "Spring",
-    month == "4" ~ "Spring",
-    month == "5" ~ "Spring",
-    month == "6" ~ "Summer",
-    month == "7" ~ "Summer",
-    month == "8" ~ "Summer",
-    month == "9" ~ "Fall",
-    month == "10" ~ "Fall",
-    month == "11" ~ "Fall"
-  ))
-
-#filter for sightings between 2015 and 2025, get rid of dead/stranding records
-sightings <- wsdb%>%
-  filter(year >= 2015 & year <= 2025)%>%
-  filter(ANIMAL_CONDITION != 'DEAD')%>%
-  filter(WS_ID != '429751')
-
-#apply order of facet plots (season order)
-season.order <- c("Spring", "Summer", "Fall", "Winter")
-sightings$season <- factor(sightings$season, levels = season.order)
-
-#dataframe for season labels
-seasons <- data.frame(
-  season = c('Spring', 'Summer', 'Fall', 'Winter'),
-  label = c('Spring', 'Summer', 'Fall', 'Winter')
-)
-
-seasons$season <- factor(seasons$season, levels = season.order)
-
-#map seasons separately to adjust axes label positions
-
-#SPRING
-
-spring <- ggplot() +
-  
-  # add bathymetry
-  geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
-  
-  #land
-  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
-  
-  #sightings
-  new_scale_fill()+
-  
-  geom_star(data = sightings %>% filter(season == 'Spring'), aes(x = LONGITUDE, y = LATITUDE),
-            starshape = 1, colour = "black", fill = "black", size = 2, alpha = 0.7)+
-  
-  
-  theme_bw()+
-  
-  scale_y_continuous(breaks = seq(40,50, by = 2)) +
-  
-  scale_x_continuous(breaks = seq(-68, -55, by = 4),
-                     guide = guide_axis(position = "top"))+
-  
-  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
-  
-  labs(title = "", x = "", y = "")+
-  
-  theme(axis.text.y = element_text(angle = 90, size = 8),
-        axis.text.x.top = element_text(size = 8),
-        axis.ticks.x.top = element_line(),
-        axis.text.x.bottom = element_blank(),
-        axis.ticks.x.bottom = element_blank(),
-        axis.text.x = element_blank(),
-        axis.ticks.x = element_blank(),
-        axis.title.x = element_blank(),
-        plot.margin = margin(t = 5.5, r = 5.5, b = 5.5, l = 5.5)
-  ) +
-  
-  geom_text(data = seasons %>% filter(season == 'Spring'),
-            aes(x = -Inf, y = Inf, label = label),
-            hjust = -0.1, vjust = 1.5, colour = "black", size = 4)
-
-#SUMMER
-
-summer <- ggplot() +
-  
-  # add bathymetry
-  geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
-  
-  #land
-  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
-  
-  #sightings
-  new_scale_fill()+
-  
-  geom_star(data = sightings %>% filter(season == 'Summer'), aes(x = LONGITUDE, y = LATITUDE),
-            starshape = 1, colour = "black", fill = "black", size = 2, alpha = 0.7)+
-  
-  
-  theme_bw()+
-  
-  scale_y_continuous(breaks = seq(40,50, by = 2),
-                     guide = guide_axis(position = 'right')) +
-  
-  scale_x_continuous(breaks = seq(-68, -55, by = 4),
-                     guide = guide_axis(position = "top"))+
-  
-  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
-  
-  labs(title = "", x = "", y = "")+
-  
-  theme(axis.text.y.right = element_text(angle = 270, size = 8),
-        axis.text.x.top = element_text(size = 8),
-        axis.ticks.x.top = element_line(),
-        axis.text.x.bottom = element_blank(),
-        axis.ticks.x.bottom = element_blank(),
-        axis.text.y.left = element_blank(),
-        axis.ticks.y.left = element_blank(),
-        axis.text.x = element_blank(),
-        axis.ticks.x = element_blank(),
-        axis.title.x = element_blank(),
-        plot.margin = margin(t = 5.5, r = 5.5, b = 5.5, l = 5.5)
-  ) +
-  
-  geom_text(data = seasons %>% filter(season == 'Summer'),
-            aes(x = -Inf, y = Inf, label = label),
-            hjust = -0.1, vjust = 1.5, colour = "black", size = 4)
-
-#FALL
-
-fall <- ggplot() +
-  
-  # add bathymetry
-  geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
-  
-  #land
-  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
-  
-  #sightings
-  new_scale_fill()+
-  
-  geom_star(data = sightings %>% filter(season == 'Fall'), aes(x = LONGITUDE, y = LATITUDE),
-            starshape = 1, colour = "black", fill = "black", size = 2, alpha = 0.7)+
-  
-  
-  theme_bw()+
-  
-  scale_y_continuous(breaks = seq(40,50, by = 2)) +
-  
-  scale_x_continuous(breaks = seq(-68, -55, by = 4))+
-  
-  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
-  
-  labs(title = "", x = "", y = "")+
-  
-  theme(axis.text.y = element_text(angle = 90),
-        axis.text = element_text(size = 8),
-        plot.margin = margin(t = 5.5, r = 5.5, b = 5.5, l = 5.5)
-  ) +
-  
-  geom_text(data = seasons %>% filter(season == 'Fall'),
-            aes(x = -Inf, y = Inf, label = label),
-            hjust = -0.1, vjust = 1.5, colour = "black", size = 4)
-
-#WINTER
-
-winter <- ggplot() +
-  
-  # add bathymetry
-  geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
-  
-  #land
-  geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
-  
-  #sightings
-  new_scale_fill()+
-  
-  geom_star(data = sightings %>% filter(season == 'Winter'), aes(x = LONGITUDE, y = LATITUDE),
-            starshape = 1, colour = "black", fill = "black", size = 2, alpha = 0.7)+
-  
-  
-  theme_bw()+
-  
-  scale_y_continuous(breaks = seq(40,50, by = 2),
-                     guide = guide_axis(position = 'right')) +
-  
-  scale_x_continuous(breaks = seq(-68, -55, by = 4))+
-  
-  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
-  
-  labs(title = "", x = "", y = "")+
-  
-  theme(axis.text.y.right = element_text(angle = 270, size = 8),
-        axis.text.x = element_text(size = 8),
-        axis.text.y.left = element_blank(),
-        axis.ticks.y.left = element_blank(),
-        plot.margin = margin(t = 5.5, r = 5.5, b = 5.5, l = 5.5)
-  ) +
-  
-  geom_text(data = seasons %>% filter(season == 'Winter'),
-            aes(x = -Inf, y = Inf, label = label),
-            hjust = -0.1, vjust = 1.5, colour = "black", size = 4)
-
-Fig1 <- (spring | summer) /
-  (fall | winter)
-
-print(Fig1)
-
-#-----------------------------------------------
-
-#Extra Figure 5 - Heat Map/Tile Plot Monthly----
+#Monthly Figure 4 - Heat Map/Tile Plot Monthly----
 # % presence by station and month
 # seasonal trends by station
 # all years at a single station totaled together by month

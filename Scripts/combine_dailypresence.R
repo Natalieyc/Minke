@@ -2,7 +2,8 @@
 
 # Script Name: combine_dailypresence.R
 
-# Purpose: Clean and compile minke whale daily presence results for minke whale occurrence paper
+# Purpose: Clean and compile minke whale daily presence results for minke whale occurrence paper 
+# (from daily presence csv's to usable 'all data' dataframe)
 
 # Author: N. Colbourne (based on script by J. Stanistreet)
 
@@ -10,10 +11,11 @@
 
 #----------------------------------------
 
-# load packages
+# load packages----
 library(pacman)
 p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr, readxl)
 
+# read in data----
 # path to input data
 input_folder_baleen <- here('data', 'dailypresence')
 
@@ -30,7 +32,7 @@ baleen_data <- data_list_baleen %>%
     .id = "deployment"
   )
 
-# organize data
+# organize data----
 minke_daily_presence <- baleen_data  %>%
   
   # format deployment names
@@ -48,7 +50,7 @@ minke_daily_presence <- baleen_data  %>%
   ungroup()
 
 
-#COMPILE EFFORT DATA
+#COMPILE EFFORT DATA----
 
 #path to input data
 metadata_folder <- here('data','metadata')
@@ -114,7 +116,7 @@ effort <- depl_summary %>%
   select(group, site_no, deployment, depth, rec_date, rec_effort)
 
 
-#COMBINE EFFORT AND PRESENCE RESULTS
+#COMBINE EFFORT AND PRESENCE RESULTS----
 
 # combine effort and presence data to create full dataset
 all_data <- effort%>%
@@ -135,6 +137,7 @@ all_data <- effort%>%
 
 saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
 
+# DEPLOYMENT INFO----
 #combine recording schedule data with deployment summary info
 rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
 
