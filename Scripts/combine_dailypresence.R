@@ -115,8 +115,23 @@ effort <- depl_summary %>%
   # drop unneeded columns
   select(group, site_no, deployment, depth, rec_date, rec_effort)
 
+# DEPLOYMENT INFO----
+#combine recording schedule data with deployment summary info
+rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
 
-#COMBINE EFFORT AND PRESENCE RESULTS----
+depl_summary <- depl_summary%>%
+  separate(
+    col = `Recording schedule`,
+    into = c("recording_schedule", "duty_cycle"),
+    sep = ":"
+  )
+depl_summary <- depl_summary%>%
+  mutate(across(where(is.character), str_trim))%>%
+  left_join(rec_schedule, by = c('recording_schedule' = 'recording_schedule'))
+
+write.csv(depl_summary, here('data', 'processed', 'deployment_data_full.csv'))
+
+#COMBINE EFFORT AND PRESENCE RESULTS (FINAL ALL DATA)----
 
 # combine effort and presence data to create full dataset
 all_data <- effort%>%
@@ -135,61 +150,45 @@ all_data <- effort%>%
             rec_effort,
             presence)
 
-saveRDS(all_data, here('data', 'processed', 'minke_results.RDS'))
+saveRDS(all_data, here('data', 'processed', 'minke_all_data.RDS'))
 
-# DEPLOYMENT INFO----
-#combine recording schedule data with deployment summary info
-rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
-
-depl_summary <- depl_summary%>%
-  separate(
-    col = `Recording schedule`,
-    into = c("recording_schedule", "duty_cycle"),
-    sep = ":"
-  )
-depl_summary <- depl_summary%>%
-  mutate(across(where(is.character), str_trim))%>%
-  left_join(rec_schedule, by = c('recording_schedule' = 'recording_schedule'))
-
-
-
-#add station column and re-organize
-effort <- effort%>%
-  transmute(station = factor(str_extract(deployment, '[^-]+')),
-            group,
-            site_no,
-            deployment = as.factor(deployment),
-            depth,
-            rec_date,
-            rec_effort)
-
-effort <- effort%>%
-  mutate(month = month(rec_date),
-         year = as_factor(year(rec_date)))%>%
-  group_by(deployment)%>%
-  summarize(dep_rec_days = sum(rec_effort))%>%
-  ungroup()
- 
-Table1 <- depl_summary%>%
-  transmute(station = factor(str_extract(Deployment, '[^-]+')),
-            group,
-            site_no,
-            Deployment = as.factor(Deployment),
-            Latitude, 
-            Longitude, 
-            Depth_m, 
-            `Equipment make_model_serial`, 
-            `Hydrophone make_model_serial`,
-            recording_schedule, 
-            duty_cycle, 
-            `In-water_start`, 
-            `In-water_end`, 
-            `Dataset notes`,
-            period_minutes, 
-            recording_stage_details)
-
-Table1 <- Table1%>%
-  left_join(effort, by = c('Deployment' = 'deployment'))
-
-write.csv(depl_summary, here('data', 'processed', 'deployment_data_full.csv'))
-write.csv(Table1, here('data', 'processed', 'deployment_data.csv'))
+# Table 1 for Manuscript----
+# #add station column and re-organize
+# effort <- effort%>%
+#   transmute(station = factor(str_extract(deployment, '[^-]+')),
+#             group,
+#             site_no,
+#             deployment = as.factor(deployment),
+#             depth,
+#             rec_date,
+#             rec_effort)
+# 
+# effort <- effort%>%
+#   mutate(month = month(rec_date),
+#          year = as_factor(year(rec_date)))%>%
+#   group_by(deployment)%>%
+#   summarize(dep_rec_days = sum(rec_effort))%>%
+#   ungroup()
+#
+# Table1 <- depl_summary%>%
+#   transmute(station = factor(str_extract(Deployment, '[^-]+')),
+#             group,
+#             site_no,
+#             Deployment = as.factor(Deployment),
+#             Latitude, 
+#             Longitude, 
+#             Depth_m, 
+#             `Equipment make_model_serial`, 
+#             `Hydrophone make_model_serial`,
+#             recording_schedule, 
+#             duty_cycle, 
+#             `In-water_start`, 
+#             `In-water_end`, 
+#             `Dataset notes`,
+#             period_minutes, 
+#             recording_stage_details)
+# 
+# Table1 <- Table1%>%
+#   left_join(effort, by = c('Deployment' = 'deployment'))
+#
+# write.csv(Table1, here('data', 'processed', 'deployment_data.csv'))

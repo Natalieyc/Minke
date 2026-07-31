@@ -18,7 +18,7 @@ p_load(purrr, dplyr, lubridate, tidyverse, here, ggnewscale, stringr, readr,
        tidyterra, cowplot, marmap, ggh4x, ggspatial)
 
 #load data
-all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
+all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
 depl_summary <- read.csv(here('data', 'processed', 'deployment_data_full.csv'))
 stn_summary <- read.csv(here('data', 'metadata', 'station_summary.csv'))
 
@@ -98,7 +98,7 @@ Fig1 <- ggplot() +
   
   labs(title = "", x = "", y = "")
 
-print(Fig1)
+#Fig1
 
 box <- data.frame(
   xmin = -68,
@@ -135,7 +135,7 @@ context <- ggplot() +
 
   labs(title = "", x = "", y = "") 
 
-print(context)
+#context
 
 Figure1 <- 
   ggdraw() +
@@ -578,7 +578,7 @@ daily_effort <- daily_effort %>%
 
 
 #grouping order
-group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Cabot Strait')
+group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Eastern Coast', 'Cabot Strait')
 rev.grp.order <- rev(group.order)
 
 #apply orders
@@ -589,7 +589,8 @@ daily_effort$site_no <- factor(daily_effort$site_no, levels = rev(1:47))
 group.label <- c('Western Slope' =  'Western\nSlope', 
                  'Eastern Slope' = 'Eastern\nSlope', 
                  'Western Shelf' =  'Western\nShelf',
-                 'Eastern Shelf' = 'Eastern\nShelf', 
+                 'Eastern Shelf' = 'Eastern\nShelf',
+                 'Eastern Coast' = 'Eastern\nCoast',
                  'Cabot Strait' = 'Cabot\nStrait')
 daily_effort <- daily_effort%>%
   mutate(group = recode(group, !!!group.label))
