@@ -62,11 +62,18 @@ group.pal <- c('Cabot Strait' = '#01295F',
                'Eastern Shelf' = '#F96E46',
                'Eastern Slope' = '#F8D93B')
 
+
 Fig1 <- ggplot() +
   
-  # add bathymetry
+  # # add bathymetry
   geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
+  
+  scale_fill_gradientn(
+    name = "Depth (m)",
+    colours = c("white", "#ECF7FD", "#8ECEF5", "#55B5F1", "#1293E2", "#083D5E"),
+    values = scales::rescale(c(-2000, -2600, -2800, -3200, -3700,  -5000)),
+    na.value = "transparent"
+  ) +
   
   #land
   geom_sf(data = north_america, color= NA, fill="grey60") +
@@ -81,7 +88,7 @@ Fig1 <- ggplot() +
   
   #labels
   geom_text_repel(data = stations, aes(x = Longitude, y = Latitude, label = site_no),
-                  box.padding = 0.2, point.padding = 0.2, size = 4)+
+                  box.padding = 0.2, point.padding = 0.2, size = 3.6)+
   
   coord_sf(expand = FALSE) +
   
@@ -89,7 +96,7 @@ Fig1 <- ggplot() +
   
   scale_y_continuous(breaks = seq(40,50, by = 2)) +
   scale_x_continuous(breaks = seq(-70, -55, by = 2))+
-  coord_sf(xlim = c(-68, -55.5), ylim = c(48, 41), expand = FALSE)+
+  coord_sf(xlim = c(-68, -55.5), ylim = c(41, 48), expand = FALSE)+
   scale_fill_manual(values = group.pal) +
   
   theme(legend.position = "none",
@@ -98,7 +105,7 @@ Fig1 <- ggplot() +
   
   labs(title = "", x = "", y = "")
 
-#Fig1
+Fig1
 
 box <- data.frame(
   xmin = -68,
@@ -198,7 +205,12 @@ Fig3 <- ggplot() +
   
   # add bathymetry
   geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
+  scale_fill_gradientn(
+    colours = c("white", "#ECF7FD", "#8ECEF5", "#55B5F1", "#1293E2", "#083D5E"),
+    values = scales::rescale(c(-2000, -2600, -2800, -3200, -3700,  -5000)),
+    na.value = "transparent",
+    guide = "none"
+  ) +
   
   #land
   geom_sf(data = north_america, color= NA, fill="grey60") +
@@ -241,7 +253,7 @@ Fig3 <- ggplot() +
   
   geom_text(data = seasons,
             aes(x = -Inf, y = Inf, label = label),
-            hjust = -0.1, vjust = 1.5, colour = "black", size = 4.5)
+            hjust = -0.1, vjust = 1.5, colour = "black", size = 4.3)
 
 print(Fig3)
 
@@ -303,7 +315,7 @@ weekly <- weekly%>%
     week = 1:52)
 
 #grouping order
-group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Eastern Coast', 'Cabot Strait')
+group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Coast', 'Eastern Shelf', 'Cabot Strait')
 rev.grp.order <- rev(group.order)
 
 #apply orders
@@ -505,7 +517,12 @@ sightings_seasonal <- ggplot() +
   
   # add bathymetry
   geom_raster(data=bath, aes(x=x, y=y, fill=z)) +
-  scale_fill_distiller(palette="Blues",guide = 'none') +
+  scale_fill_gradientn(
+    colours = c("white", "#ECF7FD", "#8ECEF5", "#55B5F1", "#1293E2", "#083D5E"),
+    values = scales::rescale(c(-2000, -2600, -2800, -3200, -3700,  -5000)),
+    na.value = "transparent",
+    guide = "none"
+  ) +
   
   #land
   geom_sf(data = north_america, color= "darkgrey", fill="darkgrey") +
@@ -578,7 +595,7 @@ daily_effort <- daily_effort %>%
 
 
 #grouping order
-group.order <- c('Western Slope',  'Eastern Slope','Western Shelf', 'Eastern Shelf', 'Eastern Coast', 'Cabot Strait')
+group.order <- c('Western Slope',  'Eastern Slope','Western Shelf','Eastern Coast', 'Eastern Shelf',  'Cabot Strait')
 rev.grp.order <- rev(group.order)
 
 #apply orders
@@ -589,8 +606,8 @@ daily_effort$site_no <- factor(daily_effort$site_no, levels = rev(1:47))
 group.label <- c('Western Slope' =  'Western\nSlope', 
                  'Eastern Slope' = 'Eastern\nSlope', 
                  'Western Shelf' =  'Western\nShelf',
-                 'Eastern Shelf' = 'Eastern\nShelf',
                  'Eastern Coast' = 'Eastern\nCoast',
+                 'Eastern Shelf' = 'Eastern\nShelf',
                  'Cabot Strait' = 'Cabot\nStrait')
 daily_effort <- daily_effort%>%
   mutate(group = recode(group, !!!group.label))

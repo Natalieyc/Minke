@@ -1,5 +1,6 @@
 #Calculating standardized metrics of species occurrence based on Transue et al. (2026)
 
+#load and set up data-----
 library(pacman)
 
 p_load(tidyverse,here,lubridate,sf,mapdata,marmap,ggspatial,ggnewscale,ggpattern,ggrepel,zoo)
@@ -40,6 +41,13 @@ region_daily <- all.data.occurrence %>%
     .groups = "drop"
   ) %>%
   arrange(group, rec_date)
+
+group.pal <- c('Cabot Strait' = '#01295F',
+               'Eastern Coast' = '#00D1E0',
+               'Western Shelf' = '#BFA0CF',
+               'Western Slope' = '#6C9E42',
+               'Eastern Shelf' = '#F96E46',
+               'Eastern Slope' = '#F8D93B')
 
 #Recurrence----
 #is a binary score where:
@@ -225,11 +233,12 @@ persistence_overall_avg <- persistence %>%
   # this shows the same as Transue et al. 2026 Figure 10
 
 persistence_boxplot <- ggplot() +
-  geom_boxplot(data=persistence,aes(x= group,y=persistence, fill = group))+
+  geom_boxplot(data=persistence, aes(x= group, y=persistence, fill = group))+
   # add labels
   labs(x="",y="Persistence length (days)", title = "Lengths of persistence events by region")+
   # format plot 
   theme_bw()+
+  scale_fill_manual(values = group.pal) +
   theme(panel.grid.minor = element_blank(), 
         panel.grid.major.y= element_blank(), 
         panel.grid.major.x = element_blank(), # use element_line(size = 0.5, colour = "grey") to see grid lines
