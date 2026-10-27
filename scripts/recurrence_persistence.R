@@ -5,7 +5,7 @@ library(pacman)
 
 p_load(tidyverse,here,lubridate,sf,mapdata,marmap,ggspatial,ggnewscale,ggpattern,ggrepel,zoo)
 
-all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
+all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
 all.data <- all_data%>%
   filter(rec_effort != 0)
 

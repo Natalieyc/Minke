@@ -14,7 +14,7 @@
   p_load(purrr, dplyr, lubridate, tidyverse, here, stringr, readr, sf)
 
 # read in data
-  all_data <- readRDS(here('data', 'processed', 'minke_results.RDS'))
+  all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
   summary_table <- read.csv(here('data', 'processed', 'deployment_data.csv'))
 #METHODS---------------------------------
 
@@ -70,6 +70,16 @@
                     perc_days = p_days/r_days*100)%>%
           ungroup()
     
+  # number of years within each region
+        year_reg <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          group_by(year, group)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
+        
   #months with presence
         months <- all_data%>%
           mutate(month = month(rec_date),
@@ -110,14 +120,24 @@
                     perc_days = p_days/r_days*100)%>%
           ungroup()
         
-  #percent of all presence days per region
-        perc_of_reg <- all_data%>%
+  #percent days per site
+        presence_site <- all_data%>%
           mutate(month = month(rec_date),
                  year = as_factor(year(rec_date)))%>%
-          group_by(group)%>%
+          group_by(site_no, group)%>%
           summarize(p_days = sum(presence, na.rm = TRUE),
-                    perc_days = p_days/1487*100)%>%
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
           ungroup()
+        
+  # #percent of all presence days per region
+  #       perc_of_reg <- all_data%>%
+  #         mutate(month = month(rec_date),
+  #                year = as_factor(year(rec_date)))%>%
+  #         group_by(group)%>%
+  #         summarize(p_days = sum(presence, na.rm = TRUE),
+  #                   perc_days = p_days/1487*100)%>%
+  #         ungroup()
         
   #seasonal percent days per region
         pres_reg_szn <- all_data%>%
@@ -141,8 +161,31 @@
                     r_days = sum(rec_effort),
                     perc_days = p_days/r_days*100)%>%
           ungroup()
-        
+      
+  #seasonal percent days per station
+        pres_stn_szn <- all_data%>%
+          mutate(month = month(rec_date),
+                 year = as_factor(year(rec_date)))%>%
+          mutate(season = case_when(
+            month == "12" ~ "Winter",
+            month == "1" ~ "Winter",
+            month == "2" ~ "Winter",
+            month == "3" ~ "Spring",
+            month == "4" ~ "Spring",
+            month == "5" ~ "Spring",
+            month == "6" ~ "Summer",
+            month == "7" ~ "Summer",
+            month == "8" ~ "Summer",
+            month == "9" ~ "Fall",
+            month == "10" ~ "Fall",
+            month == "11" ~ "Fall"))%>%
+          group_by(site_no, group, season)%>%
+          summarize(p_days = sum(presence, na.rm = TRUE),
+                    r_days = sum(rec_effort),
+                    perc_days = p_days/r_days*100)%>%
+          ungroup()
     
+        
   #total seasonal percentage
         season_sum <- all_data%>%
           mutate(month = month(rec_date),
