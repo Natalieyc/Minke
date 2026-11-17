@@ -1,4 +1,4 @@
-#compile all baleen whale results together
+# Create minke whale specific daily presence csvs
 
 library(pacman)
 p_load(tidyverse, lubridate,readxl)
@@ -65,10 +65,11 @@ if (include.minke == TRUE){
 
 
 # remove days not included in effort (based on full 24-hour recordings)
-minke<-minke %>% 
+minke <- minke %>% 
   filter(detecdate>=metadata$start) %>% 
   filter(detecdate<=metadata$end)
 
-## write to csv ----
-write.csv(minke, here('data', 'dailypresence','EMBD_2016_09_minkewhale_dailypresence.csv'))
+# write to csv ----
+csv_name <- paste0(deployment_code, "_minkewhale_dailypresence.csv")
+write.csv(minke, here('data', 'dailypresence', csv_name))
 

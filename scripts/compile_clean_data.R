@@ -1,6 +1,6 @@
 #----------------------------------------
 
-# Script Name: combine_dailypresence.R
+# Script Name: compile_clean_data.R
 
 # Purpose: Clean and compile minke whale daily presence results for minke whale occurrence paper 
 # (from daily presence csv's to usable 'all data' data frame) and clean WSDB sightings data
@@ -39,12 +39,12 @@ minke_daily_presence <- baleen_data  %>%
   # format deployment names
   mutate(deployment = str_replace_all(deployment, "_", "-")) %>%
   
-  # parse dates, drop callcat and calltype, format presence column
+  # parse dates, drop callcat and calltype, format presence column, keep definite annotations only
   transmute(deployment, 
             rec_date = as_date(detecdate),
             species = as_factor(species),
             presence) %>% 
-  filter(species == 'Ba')%>%
+  filter(species == 'Ba')%>% 
   filter(presence == 'D') %>% 
   group_by(deployment, rec_date, species) %>% 
   summarize(presence = 1) %>% 
@@ -65,8 +65,7 @@ rec_schedule <- read.csv(here('data', 'metadata', 'recording_schedules.csv'))
 #----------------------------------------------------------------------------
 
 # Clean up metadata----
-
-# Combine all deployment summary info
+# Combine all deployment summary info for deployments included in manuscript
 
 # remove deployments not being used in analysis from tracking sheet (if applicable)
 trackingsheet <- trackingsheet%>%
@@ -75,25 +74,25 @@ trackingsheet <- trackingsheet%>%
 
 # combine tracking sheet data with depl_sum
 depl_summary <- deployments_all%>%
-  left_join(trackingsheet, by = c("Deployment" = "deployment"))
-
-# filter for only deployments with completed minke analysis
-depl_summary <- depl_summary%>%
-  filter(minke_complete == "Y")
-
-#combine recording schedule data with deployment summary info
-depl_summary <- depl_summary%>%
+  left_join(trackingsheet, by = c("Deployment" = "deployment"))%>%
+  
+  # filter for deployments with completed minke analysis
+  filter(minke_complete == "Y")%>%
+  
+  # pull duty cycle from recording schedule column
   separate(
     col = `Recording schedule`,
     into = c("recording_schedule", "duty_cycle"),
     sep = ":"
   )
 
+# combine recording schedule data with deployment summary info
 depl_summary <- depl_summary%>%
   mutate(across(where(is.character), str_trim))%>%
-  left_join(rec_schedule, by = c('recording_schedule' = 'recording_schedule'))
+  left_join(rec_schedule, by = c('recording_schedule' = 'recording_schedule'))%>%
+  select(Year, Month, Deployment, Latitude, Longitude, Depth_m, `Equipment make_model_serial`, 'Hydrophone make_model_serial', recording_schedule, duty_cycle, `In-water_start`, `In-water_end`, `Dataset notes`, group, site_no, period_seconds, period_minutes, recording_stage_details )
 
-write.csv(depl_summary, here('data', 'processed', 'deployment_data_full.csv'))
+write.csv(depl_summary, here('data', 'processed', 'depl_summary.csv'))
 
 #----------------------------------------------------------------------------
 
@@ -140,18 +139,8 @@ effort <- depl_summary %>%
 
 #----------------------------------------------------------------------------
 
+# Combine effort and presence data----
 
-
-#EDIT HERE DOWN
-
-
-
-
-
-
-#COMBINE EFFORT AND PRESENCE RESULTS (FINAL ALL DATA)----
-
-# combine effort and presence data to create full dataset
 all_data <- effort%>%
   full_join(minke_daily_presence, by = c('deployment', 'rec_date'))%>%
   mutate(presence = case_when(rec_effort == 0 ~ 0,
@@ -170,42 +159,41 @@ all_data <- effort%>%
 
 saveRDS(all_data, here('data', 'processed', 'minke_all_data.RDS'))
 
-# Summarize station info
+#----------------------------------------------------------------------------
+
+#Table 1 for Manuscript----
+# Summarize station info and sum recording days per station
 
 station_summary <- read.csv(here('data', 'metadata', 'station_summary.csv'))
 
 stn_summary <- all_data%>%
   group_by(station, group, site_no)%>%
   summarise(rec_effort = sum(rec_effort))%>%
-  ungroup()
-
-#add station summary info to station presence
-stn_summary <- stn_summary %>%
+  ungroup()%>%
   left_join(station_summary, by = c('station' = 'Code'))
 
 write.csv(stn_summary, here('data', 'processed', 'stn_summary.csv'))
 
 #----------------------------------------------------------------------------
 
-# Table 1 for Manuscript----
-#add station column and re-organize
-effort <- effort%>%
+# Table S1 for Manuscript Supplementary Materials----
+
+# sum number of recording days per deployment
+effort_sum <- effort%>%
   transmute(station = factor(str_extract(deployment, '[^-]+')),
             group,
             site_no,
             deployment = as.factor(deployment),
             depth,
             rec_date,
-            rec_effort)
-
-effort <- effort%>%
+            rec_effort)%>%
   mutate(month = month(rec_date),
          year = as_factor(year(rec_date)))%>%
   group_by(deployment)%>%
   summarize(dep_rec_days = sum(rec_effort))%>%
   ungroup()
 
-Table1 <- depl_summary%>%
+TableS1 <- depl_summary%>%
   transmute(station = factor(str_extract(Deployment, '[^-]+')),
             group,
             site_no,
@@ -221,12 +209,10 @@ Table1 <- depl_summary%>%
             `In-water_end`,
             `Dataset notes`,
             period_minutes,
-            recording_stage_details)
+            recording_stage_details)%>%
+  left_join(effort_sum, by = c('Deployment' = 'deployment'))
 
-Table1 <- Table1%>%
-  left_join(effort, by = c('Deployment' = 'deployment'))
-
-write.csv(Table1, here('data', 'processed', 'Table1.csv'))
+write.csv(TableS1, here('data', 'processed', 'TableS1_Deployment_Summary.csv'))
 
 #----------------------------------------------------------------------------
 
@@ -250,10 +236,7 @@ wsdb <- wsdb_og%>%
 sightings <- wsdb%>%
   filter(year >= 2015 & year <= 2025)%>%
   filter(ANIMAL_CONDITION != 'DEAD' | is.na(ANIMAL_CONDITION))%>%
-  filter(WS_ID != '429751')
-
-#filter for sightings outside of study area
-sightings <- sightings%>%
+  filter(WS_ID != '429751')%>%
   filter(LATITUDE > 41 & LATITUDE < 48 & LONGITUDE > -68 & LONGITUDE < -55)
 
 #make new data type column to account for both trip type and data type columns

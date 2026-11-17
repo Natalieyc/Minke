@@ -16,11 +16,11 @@ p_load(tidyverse, here, ggnewscale, sf, ggrepel, cowplot)
 
 #load data
 all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
-depl_summary <- read.csv(here('data', 'processed', 'deployment_data_full.csv'))
+depl_summary <- read.csv(here('data', 'processed', 'depl_summary.csv'))
 stn_summary <- read.csv(here('data', 'processed', 'stn_summary.csv'))
 sightings <- read.csv(here('data', 'processed', 'minke_sightings.csv'))
 
-# path to shapefiles folder
+# path to shape files folder
 shapefiles <- 'R:/Science/CetaceanOPPNoise/CetaceanOPPNoise_2/shapefiles'
 
 # load land areas shape file and format
