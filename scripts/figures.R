@@ -162,7 +162,7 @@ Figure1 <-
 # print(Figure1)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure1_stations", date_stamp, ".png")
+fig_name <- paste0("Figure1_", date_stamp, ".tif")
 fig_folder <- "figures/"
 ggsave(filename = fig_name, plot = Figure1, path = fig_folder, dpi = 400, height = 7, width = 8.5, units = 'in')
 
@@ -289,7 +289,7 @@ Fig3 <- ggplot() +
 # print(Fig3)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure3_seasonal_presence", date_stamp, ".png")
+fig_name <- paste0("Figure3_", date_stamp, ".tif")
 fig_folder <- "figures/"
 ggsave(filename = fig_name, plot = Fig3, path = fig_folder, height = 6, width = 8, units = 'in', dpi = 400)
 
@@ -385,7 +385,7 @@ Fig4 <- ggplot() +
 # print(Fig4)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure4_weekly", date_stamp, ".png")
+fig_name <- paste0("Figure4_", date_stamp, ".tif")
 fig_folder <- "figures/"
 ggsave(filename = fig_name, plot = Fig4, path = fig_folder, height = 10, width = 8, units = 'in', dpi = 400)
 
@@ -479,7 +479,7 @@ Fig5 <- ggplot() +
 # print(Fig5)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("Figure5_sightings", date_stamp, ".png")
+fig_name <- paste0("Figure5_", date_stamp, ".tif")
 fig_folder <- "Figures/"
 ggsave(filename = fig_name, plot = Fig5, path = fig_folder, height = 7, width = 8, units = 'in', dpi = 400)
 
@@ -609,7 +609,7 @@ FigS1 <- ggplot() +
 # print(FigS1)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
-fig_name <- paste0("SupFig1_Effort", date_stamp, ".png")
+fig_name <- paste0("FigureS1_", date_stamp, ".tif")
 fig_folder <- "figures/"
 ggsave(filename = fig_name, plot = FigS1, path = fig_folder, height = 11, width = 8, dpi = 400)
 
