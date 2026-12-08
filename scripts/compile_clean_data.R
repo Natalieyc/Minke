@@ -236,7 +236,7 @@ wsdb <- wsdb_og%>%
 sightings <- wsdb%>%
   filter(year >= 2015 & year <= 2025)%>%
   filter(ANIMAL_CONDITION != 'DEAD' | is.na(ANIMAL_CONDITION))%>%
-  filter(WS_ID != '429751')%>%
+  filter(WS_ID != '429751'| is.na(WS_ID))%>%
   filter(LATITUDE > 41 & LATITUDE < 48 & LONGITUDE > -68 & LONGITUDE < -55)
 
 #make new data type column to account for both trip type and data type columns
@@ -277,3 +277,33 @@ sightings <- sightings%>%
     TRUE ~ TRIPTYPE))
 
 write.csv(sightings, here('data', 'processed', 'minke_sightings.csv'))
+
+# prep WSDB sightings for zenodo
+
+sightings_cleaned <- sightings%>%
+  select(WS_DATE, LATITUDE, LONGITUDE, COMMONNAME, SCIENTIF, MIN_COUNT, BEST_COUNT, MAX_COUNT, TRIPTYPE)%>%
+  rename(Date = WS_DATE,
+         Latitude = LATITUDE,
+         Longitude = LONGITUDE,
+         Common_Name = COMMONNAME,
+         Scientific_Name = SCIENTIF,
+         Min_Count = MIN_COUNT,
+         Best_Count = BEST_COUNT,
+         Max_Count = MAX_COUNT,
+         Trip_Type = TRIPTYPE)%>%
+  mutate(Common_Name = case_when(
+    Common_Name == 'WHALE-MINKE' ~ 'Minke Whale'
+  ))
+
+write.csv(sightings_cleaned, here('data', 'processed', 'minke_sightings_for_submission.csv'))
+
+# prep acoustic data for zenodo----
+
+all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
+
+data_clean <- all_data%>%
+  filter(rec_effort == 1)%>%
+  select(group, site_no, rec_date, presence)%>%
+  arrange(group, site_no, rec_date)
+
+write.csv(data_clean, here('data', 'processed', 'data_cleaned_for_submission.csv'))

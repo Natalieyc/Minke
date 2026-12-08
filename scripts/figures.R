@@ -20,15 +20,15 @@ depl_summary <- read.csv(here('data', 'processed', 'depl_summary.csv'))
 stn_summary <- read.csv(here('data', 'processed', 'stn_summary.csv'))
 sightings <- read.csv(here('data', 'processed', 'minke_sightings.csv'))
 
-# path to shape files folder
-shapefiles <- 'R:/Science/CetaceanOPPNoise/CetaceanOPPNoise_2/shapefiles'
-
 # load land areas shape file and format
-north_america <- read_sf(here(shapefiles, 'coastline', 'north_america','north_america.shp')) %>%
+north_america <- read_sf(here('shapes', 'north_america', 'north_america.shp')) %>%
   st_transform(crs = 4326) # converts coordinates of shapefile
 
 # load bathymetry
-bath <- readRDS("shapes/bathymetry/bathymetry.RDS")
+bath <- readRDS(here('shapes', 'bathymetry.RDS'))
+
+# load Gully MPA boundary
+gully <- read_sf(here('shapes', 'Gully', 'Gully_UTM', 'Gully_MPAp.shp'))
 
 #------------------------------------------
 
@@ -62,13 +62,16 @@ Fig1 <- ggplot() +
   
   # bathymetry colour gradient to accentuate shallow areas
   scale_fill_gradientn(
-    colours = c("white", "#ECF7FD", "#8ECEF5", "#55B5F1", "#1293E2", "#083D5E"),
+    colours = c("#ECF7FD", "#DAF0FB", "#8ECEF5", "#55B5F1", "#1293E2", "#083D5E"),
     values = scales::rescale(c(-2000, -2600, -2800, -3200, -3700,  -5000)),
     na.value = "transparent"
   ) +
   
   # add land
   geom_sf(data = north_america, color= NA, fill="grey60") +
+  
+  # add Gully MPA boundary
+  geom_sf(data = gully, colour = NA, fill = "red", alpha = 0.25) +
   
   # new scale for fill to colour site points by region
   new_scale_fill() +
@@ -156,7 +159,7 @@ Figure1 <-
   draw_plot(context, x = 0.041, y = 0.68, width = .25, height = 0.3)
 
 # view Fig1
-print(Figure1)
+# print(Figure1)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("Figure1_stations", date_stamp, ".png")
@@ -283,7 +286,7 @@ Fig3 <- ggplot() +
             aes(x = -Inf, y = Inf, label = label),
             hjust = -0.1, vjust = 1.5, colour = "black", size = 4.3)
 
-print(Fig3)
+# print(Fig3)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("Figure3_seasonal_presence", date_stamp, ".png")
@@ -379,7 +382,7 @@ Fig4 <- ggplot() +
     panel.spacing = unit(0.2, "lines")      # Adjusts gap between groups
   )
 
- print(Fig4)
+# print(Fig4)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("Figure4_weekly", date_stamp, ".png")
@@ -473,12 +476,12 @@ Fig5 <- ggplot() +
             aes(x = -Inf, y = Inf, label = label),
             hjust = -0.1, vjust = 1.5, colour = "black", size = 4.5)
 
- print(Fig5)
+# print(Fig5)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("Figure5_sightings", date_stamp, ".png")
 fig_folder <- "Figures/"
-ggsave(filename = fig_name, plot = sightings_seasonal, path = fig_folder, height = 7, width = 8, units = 'in', dpi = 400)
+ggsave(filename = fig_name, plot = Fig5, path = fig_folder, height = 7, width = 8, units = 'in', dpi = 400)
 
 #------------------------------------------------
 
@@ -603,7 +606,7 @@ FigS1 <- ggplot() +
     panel.spacing = unit(0.2, "lines")
   )
 
-print(FigS1)
+# print(FigS1)
 
 date_stamp <- format(Sys.Date(), "%Y-%m-%d")
 fig_name <- paste0("SupFig1_Effort", date_stamp, ".png")

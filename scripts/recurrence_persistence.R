@@ -28,6 +28,9 @@ all.data.occurrence<-all.data %>%
   left_join(stations %>% select(station), by = "station") %>% 
   drop_na(deployment)
 
+all.data.occurrence <- all.data.occurrence%>%
+  arrange(deployment, rec_date)
+
 #collapse data so that there is one row for each date of every region
 region_daily <- all.data.occurrence %>%
   group_by(group, rec_date) %>%
@@ -215,7 +218,7 @@ persistence <- all.data.occurrence %>%
   ungroup() %>%
   select(-consecutive)
 
-#Average persistence length (days) by region 
+#Average persistence length (days) by region ----
 #sum of all persistence event lengths within a region divided by the total number of persistence events in the region
 persistence_avg_region <- persistence %>%
   group_by(group) %>%

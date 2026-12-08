@@ -15,7 +15,7 @@
 
 # read in data
   all_data <- readRDS(here('data', 'processed', 'minke_all_data.RDS'))
-  summary_table <- read.csv(here('data', 'processed', 'deployment_data_full.csv'))
+  summary_table <- read.csv(here('data', 'processed', 'depl_summary.csv'))
 #METHODS---------------------------------
 
   #number of deployments
@@ -214,7 +214,7 @@
             month == "11" ~ "Fall"))%>%
           group_by(season)%>%
           summarize(p_days = sum(presence, na.rm = TRUE),
-                    perc_days = p_days/1853*100)%>%
+                    perc_days = p_days/presence_days*100)%>%
           ungroup()
           
   #seasonal percent presence
@@ -247,7 +247,7 @@
                  year = as_factor(year(rec_date)))%>%
           group_by(month)%>%
           summarize(p_days = sum(presence, na.rm = TRUE),
-                    perc_days = p_days/1853*100)%>%
+                    perc_days = p_days/presence_days*100)%>%
           ungroup()
         
         #total monthly percentage by geographic region
@@ -256,7 +256,7 @@
                  year = as_factor(year(rec_date)))%>%
           group_by(month, group)%>%
           summarize(p_days = sum(presence, na.rm = TRUE),
-                    perc_days = p_days/1853*100)%>%
+                    perc_days = p_days/presence_days*100)%>%
           ungroup()
 
         
